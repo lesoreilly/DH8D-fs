@@ -226,12 +226,13 @@ static void disk_lsk(char s, int r, int) {
 static void maint_build(View &v, int) {
   v.title = "MAINT";
   PL(v, 3, "CONFIG"); PL(v, 5, "STATIC TEST"); PL(v, 7, "DYNAMIC TEST"); PL(v, 9, "S/W VERS");
-  PR(v, 5, "MAINT LOG"); PR(v, 7, "CLEAR LOG"); PR(v, 11, "RETURN");
+  PR(v, 3, "WEBSOCKETS"); PR(v, 5, "MAINT LOG"); PR(v, 7, "CLEAR LOG"); PR(v, 11, "RETURN");
 }
 static void maint_lsk(char s, int r, int) {
   if (s == 'L' && r == 1) goto_page("CONFIG");
   else if (s == 'L' && (r == 2 || r == 3)) flash(POS.on_ground ? "TEST PASSED" : "ON GROUND ONLY");
   else if (s == 'L' && r == 4) goto_page("SWVERS");
+  else if (s == 'R' && r == 1) goto_page("WEBSOCKETS");
   else if (s == 'R' && r == 2) goto_page("MAINTLOG");
   else if (s == 'R' && r == 3) { DBG_errors = 0; DBG_last_error = ""; flash("LOG CLEARED"); }
   else if (s == 'R' && r == 5) goto_page("DATA");

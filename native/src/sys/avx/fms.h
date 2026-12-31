@@ -446,6 +446,10 @@ void sw_saved();                         // version numbers of older saved state
 const char *sw_acft();
 const char *acft_type();
 
+void ws_register();
+void ws_load();
+const char *ws_cfg_text();
+
 }  // namespace fms
 }  // namespace avx
 }  // namespace dh8
