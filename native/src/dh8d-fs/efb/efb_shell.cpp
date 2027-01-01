@@ -506,41 +506,36 @@ static void draw_shutdown() {
 static void draw_desktop_icons() {   // EFB5: drawn in passes so same-colour parts share one render call
   layer(LY_DESK);
   const float cw = 132, ch = 128;
-  const int rows = (int)fmaxf(1, std::floor((desk_h() - 16) / ch));
-  struct Item { int kind, page; float x, y; const char *title; };   // kind 0 app, 2 theme, 3 empty cell (EFBCLEAN: no recycle bin)
-  // Three groups, top left, with a space between groups. A group stays in one column: if it does not fit under the
-  // previous group, the whole group starts at the top of the next column. 7 rows fit, and each group is shorter than that.
-  static const int G1[] = {-1, P_SET, P_THR};
-  static const int G2[] = {P_FAIL, P_SYS, P_CALC, P_GROUND};
-  static const int G3[] = {P_SB, P_LOAD, P_PERF, P_KNEE, P_CHARTS, P_CLIST};
-  static const int *const GROUPS[] = {G1, G2, G3};
+  struct Item { int kind, page; float x, y; const char *title; };   // kind 0 app, 2 theme (EFBCLEAN: no recycle bin)
+  // Rows from the top left, left to right, with a blank row between groups. 7 rows fit; this layout uses 5.
+  static const int R1[] = {-1, P_SET, P_THR};
+  static const int R2[] = {P_FAIL, P_SYS, P_CALC, P_GROUND};
+  static const int R3[] = {P_SB, P_LOAD, P_PERF, P_KNEE, P_CHARTS, P_CLIST};
+  static const int *const GROUPS[] = {R1, R2, R3};
   static const int GN[] = {3, 4, 6};
-  Item it[24]; int n = 0, col = 0, row = 0;
-  auto place = [&](int kind, int page, const char *title) {
-    it[n++] = {kind, page, 10 + col * cw, 12 + row * ch, title};
-    if (++row >= rows) { col++; row = 0; }
-  };
+  Item it[24]; int n = 0;
+  int grid_row = 0;
   for (int g = 0; g < 3; g++) {
-    int vis[6], nv = 0;
+    if (g) grid_row++;   // blank row between groups
+    int col = 0;
     for (int i = 0; i < GN[g]; i++) {
       const int p = GROUPS[g][i];
-      if (p < 0) { vis[nv++] = p; continue; }
+      if (p < 0) {
+        it[n++] = {2, 0, 10 + col * cw, 12 + grid_row * ch, SET.dark ? "Light mode" : "Dark mode"};
+        col++;
+        continue;
+      }
       const App *a = app_of(p);
-      if (a && app_shown(*a)) vis[nv++] = p;
+      if (!a || !app_shown(*a)) continue;
+      it[n++] = {0, p, 10 + col * cw, 12 + grid_row * ch, page_title(p)};
+      col++;
     }
-    if (!nv) continue;
-    if (n && row != 0 && row + 1 <= rows) place(3, 0, "");   // the space after the previous group, if this column still has a row
-    if (row != 0 && row + nv > rows) { col++; row = 0; }     // keep the group in one column
-    for (int i = 0; i < nv; i++) {
-      const int p = vis[i];
-      if (p < 0) place(2, 0, SET.dark ? "Light mode" : "Dark mode");
-      else place(0, p, page_title(p));
-    }
+    grid_row++;
   }
   // selection, special items
   for (int k = 0; k < n; k++) {
     const Item &e = it[k];
-    if (e.kind != 3 && SHL.desk_sel == k + 1) { rect(e.x + 4, e.y, cw - 8, ch - 6, rgba(0.6f, 0.8f, 1, 0.25f)); rframe(e.x + 4, e.y, cw - 8, ch - 6, 0, rgba(0.6f, 0.8f, 1, 0.5f), 1); }
+    if (SHL.desk_sel == k + 1) { rect(e.x + 4, e.y, cw - 8, ch - 6, rgba(0.6f, 0.8f, 1, 0.25f)); rframe(e.x + 4, e.y, cw - 8, ch - 6, 0, rgba(0.6f, 0.8f, 1, 0.5f), 1); }
     if (e.kind == 2) {
       const float cx = e.x + cw / 2, cy = e.y + 42;
       circle(cx, cy, 31, rgba(0.12f, 0.12f, 0.14f));
@@ -563,7 +558,6 @@ static void draw_desktop_icons() {   // EFB5: drawn in passes so same-colour par
   char ln[24][2][96]; int nls[24]; float lsz[24];
   batch_begin(Col{0, 0, 0, 0}, 0, rgba(0, 0, 0, 0.55f));
   for (int k = 0; k < n; k++) {
-    if (it[k].kind == 3) { nls[k] = 0; lsz[k] = 18; continue; }
     float tw = 0;
     for (lsz[k] = 18;; lsz[k] -= 1) {
       nls[k] = wrap(it[k].title, lsz[k], cw - 4, ln[k], 2);
@@ -577,7 +571,6 @@ static void draw_desktop_icons() {   // EFB5: drawn in passes so same-colour par
   for (int k = 0; k < n; k++) for (int q = 0; q < nls[k]; q++) tc(it[k].x + cw / 2, it[k].y + 92 + q * 21, ln[k][q], lsz[k], false, C, T.white);
   for (int k = 0; k < n; k++) {
     const Item &e = it[k];
-    if (e.kind == 3) continue;
     if (hit(e.x, e.y, cw, ch - 4, e.title)) {
       SHL.desk_sel = k + 1;
       if (e.kind == 2) { SET.dark = !SET.dark; save_settings(); }
