@@ -500,18 +500,35 @@ static void draw_desktop_icons() {   // EFB5: drawn in passes so same-colour par
   const float cw = 132, ch = 128;
   const int rows = (int)fmaxf(1, std::floor((desk_h() - 16) / ch));
   struct Item { int kind, page; float x, y; const char *title; };   // kind 0 app, 2 theme, 3 empty cell (EFBCLEAN: no recycle bin)
-  // Top-left column order: Light/Dark mode, Settings, Throttle calibration, gap, Failures, System study, Calculations,
-  // Ground Services, gap, Route, Load and Balance, Take-off and Landing Speeds, Kneeboard, Charts.
-  static const int DESK[] = {-1, P_SET, P_THR, 0, P_FAIL, P_SYS, P_CALC, P_GROUND, 0, P_SB, P_LOAD, P_PERF, P_KNEE, P_CHARTS};
-  Item it[24]; int n = 0;
-  for (int p : DESK) {
-    if (p == 0) { it[n++] = {3, 0, 0, 0, ""}; continue; }
-    if (p < 0) { it[n++] = {2, 0, 0, 0, SET.dark ? "Light mode" : "Dark mode"}; continue; }
-    const App *a = app_of(p);
-    if (!a || !app_shown(*a)) continue;
-    it[n++] = {0, p, 0, 0, page_title(p)};
+  // Three groups, top left, with a space between groups. A group stays in one column: if it does not fit under the
+  // previous group, the whole group starts at the top of the next column. 7 rows fit, and each group is shorter than that.
+  static const int G1[] = {-1, P_SET, P_THR};
+  static const int G2[] = {P_FAIL, P_SYS, P_CALC, P_GROUND};
+  static const int G3[] = {P_SB, P_LOAD, P_PERF, P_KNEE, P_CHARTS};
+  static const int *const GROUPS[] = {G1, G2, G3};
+  static const int GN[] = {3, 4, 5};
+  Item it[24]; int n = 0, col = 0, row = 0;
+  auto place = [&](int kind, int page, const char *title) {
+    it[n++] = {kind, page, 10 + col * cw, 12 + row * ch, title};
+    if (++row >= rows) { col++; row = 0; }
+  };
+  for (int g = 0; g < 3; g++) {
+    int vis[5], nv = 0;
+    for (int i = 0; i < GN[g]; i++) {
+      const int p = GROUPS[g][i];
+      if (p < 0) { vis[nv++] = p; continue; }
+      const App *a = app_of(p);
+      if (a && app_shown(*a)) vis[nv++] = p;
+    }
+    if (!nv) continue;
+    if (n && row != 0 && row + 1 <= rows) place(3, 0, "");   // the space after the previous group, if this column still has a row
+    if (row != 0 && row + nv > rows) { col++; row = 0; }     // keep the group in one column
+    for (int i = 0; i < nv; i++) {
+      const int p = vis[i];
+      if (p < 0) place(2, 0, SET.dark ? "Light mode" : "Dark mode");
+      else place(0, p, page_title(p));
+    }
   }
-  for (int k = 0; k < n; k++) { it[k].x = 10 + (k / rows) * cw; it[k].y = 12 + (k % rows) * ch; }
   // selection, special items
   for (int k = 0; k < n; k++) {
     const Item &e = it[k];
