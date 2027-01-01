@@ -498,22 +498,24 @@ static void draw_shutdown() {
 static void draw_desktop_icons() {   // EFB5: drawn in passes so same-colour parts share one render call
   layer(LY_DESK);
   const float cw = 132, ch = 128;
-  const int rows = (int)fmaxf(1, std::floor((desk_h() - 16) / ch) - 1);
-  struct Item { int kind, page; float x, y; const char *title; };   // kind 0 app, 2 theme (EFBCLEAN: no recycle bin)
+  const int rows = (int)fmaxf(1, std::floor((desk_h() - 16) / ch));
+  struct Item { int kind, page; float x, y; const char *title; };   // kind 0 app, 2 theme, 3 empty cell (EFBCLEAN: no recycle bin)
+  // Top-left column order: Light/Dark mode, Settings, Throttle calibration, gap, Failures, System study, Calculations,
+  // Ground Services, gap, Route, Load and Balance, Take-off and Landing Speeds, Kneeboard, Charts.
+  static const int DESK[] = {-1, P_SET, P_THR, 0, P_FAIL, P_SYS, P_CALC, P_GROUND, 0, P_SB, P_LOAD, P_PERF, P_KNEE, P_CHARTS};
   Item it[24]; int n = 0;
-  it[n++] = {0, P_SET, 0, 0, page_title(P_SET)};
-  for (int i = 0; i < NAPP; i++) if (APPS[i].page != P_SET && app_shown(APPS[i])) it[n++] = {0, APPS[i].page, 0, 0, page_title(APPS[i].page)};
-  const int nl = n;
-  it[n++] = {2, 0, 0, 0, SET.dark ? "Light mode" : "Dark mode"};
-  const float by = 12 + rows * ch;
-  for (int k = 0; k < n; k++) {
-    if (k < nl) { it[k].x = 10 + (k / rows) * cw; it[k].y = 12 + (k % rows) * ch; }
-    else { it[k].x = 10 + (k - nl) * cw; it[k].y = by; }
+  for (int p : DESK) {
+    if (p == 0) { it[n++] = {3, 0, 0, 0, ""}; continue; }
+    if (p < 0) { it[n++] = {2, 0, 0, 0, SET.dark ? "Light mode" : "Dark mode"}; continue; }
+    const App *a = app_of(p);
+    if (!a || !app_shown(*a)) continue;
+    it[n++] = {0, p, 0, 0, page_title(p)};
   }
+  for (int k = 0; k < n; k++) { it[k].x = 10 + (k / rows) * cw; it[k].y = 12 + (k % rows) * ch; }
   // selection, special items
   for (int k = 0; k < n; k++) {
     const Item &e = it[k];
-    if (SHL.desk_sel == k + 1) { rect(e.x + 4, e.y, cw - 8, ch - 6, rgba(0.6f, 0.8f, 1, 0.25f)); rframe(e.x + 4, e.y, cw - 8, ch - 6, 0, rgba(0.6f, 0.8f, 1, 0.5f), 1); }
+    if (e.kind != 3 && SHL.desk_sel == k + 1) { rect(e.x + 4, e.y, cw - 8, ch - 6, rgba(0.6f, 0.8f, 1, 0.25f)); rframe(e.x + 4, e.y, cw - 8, ch - 6, 0, rgba(0.6f, 0.8f, 1, 0.5f), 1); }
     if (e.kind == 2) {
       const float cx = e.x + cw / 2, cy = e.y + 42;
       circle(cx, cy, 31, rgba(0.12f, 0.12f, 0.14f));
@@ -536,6 +538,7 @@ static void draw_desktop_icons() {   // EFB5: drawn in passes so same-colour par
   char ln[24][2][96]; int nls[24]; float lsz[24];
   batch_begin(Col{0, 0, 0, 0}, 0, rgba(0, 0, 0, 0.55f));
   for (int k = 0; k < n; k++) {
+    if (it[k].kind == 3) { nls[k] = 0; lsz[k] = 18; continue; }
     float tw = 0;
     for (lsz[k] = 18;; lsz[k] -= 1) {
       nls[k] = wrap(it[k].title, lsz[k], cw - 4, ln[k], 2);
@@ -549,6 +552,7 @@ static void draw_desktop_icons() {   // EFB5: drawn in passes so same-colour par
   for (int k = 0; k < n; k++) for (int q = 0; q < nls[k]; q++) tc(it[k].x + cw / 2, it[k].y + 92 + q * 21, ln[k][q], lsz[k], false, C, T.white);
   for (int k = 0; k < n; k++) {
     const Item &e = it[k];
+    if (e.kind == 3) continue;
     if (hit(e.x, e.y, cw, ch - 4, e.title)) {
       SHL.desk_sel = k + 1;
       if (e.kind == 2) { SET.dark = !SET.dark; save_settings(); }
@@ -665,33 +669,32 @@ static void draw_taskbar() {
   glyph(SET.vol_all > 0 ? G_VOLUME : G_MUTE, vol_x + 8, y + 16, 28, T.white);
   batch_end();
   glyph(G_PLUG, batt_x + 26, y + 32, 14, T.lime);
-  // app buttons
+  // app buttons: one fixed slot per place that fits. An empty slot stays blank and keeps its place.
   const int foc = win_focused();
   const float bx0 = tvx + 54 + 4;
-  int ns = 0;
-  for (int i = 0; i < NAPP; i++) if (app_shown(APPS[i])) ns++;
-  const float bw = fminf(62, std::floor((rx - bx0 - 4) / (ns ? ns : 1)));
-  int pg[P_COUNT]; float xs[P_COUNT], ys[P_COUNT]; int n = 0;
-  for (int i = 0; i < NAPP; i++) {
-    if (!app_shown(APPS[i])) continue;
-    const int p = APPS[i].page;
-    const float bx = bx0 + n * bw;
+  const float bw = fminf(62, std::floor((rx - bx0 - 4) / TASK_SLOT_N));
+  int pg[TASK_SLOT_N]; float xs[TASK_SLOT_N], ys[TASK_SLOT_N]; int slot_of[TASK_SLOT_N]; int n = 0;
+  for (int k = 0; k < TASK_SLOT_N; k++) {
+    const int p = SET.task_slot[k];
+    const App *a = app_of(p);
+    if (!a || !app_shown(*a)) continue;
+    const float bx = bx0 + k * bw;
     if (W[p].st == 1 && foc == p) rect(bx, y, bw, TASKBAR_H, T.bar_sel);
-    pg[n] = p; xs[n] = bx + (bw - 32) / 2; ys[n] = y + 14; n++;
+    pg[n] = p; xs[n] = bx + (bw - 32) / 2; ys[n] = y + 14; slot_of[n] = k; n++;
   }
   icons_draw(pg, xs, ys, n, 32);
   for (int pass = 0; pass < 2; pass++) {   // running indicators: focused (lime) / other (grey), one call each
     batch_begin(Col{0, 0, 0, 0}, 0, pass ? T.lime : rgba(0.7f, 0.7f, 0.72f));
-    for (int k = 0; k < n; k++) {
-      const int st = W[pg[k]].st;
-      const bool f = foc == pg[k] && st == 1;
-      if (st != 0 && f == (pass == 1)) b_rrect(bx0 + k * bw + 6, y + TASKBAR_H - 4, bw - 12, 3, 0);
+    for (int i = 0; i < n; i++) {
+      const int st = W[pg[i]].st;
+      const bool f = foc == pg[i] && st == 1;
+      if (st != 0 && f == (pass == 1)) b_rrect(bx0 + slot_of[i] * bw + 6, y + TASKBAR_H - 4, bw - 12, 3, 0);
     }
     batch_end();
   }
-  for (int k = 0; k < n; k++) {
-    char tag[64]; std::snprintf(tag, sizeof tag, "task:%s", page_title(pg[k]));
-    if (hit(bx0 + k * bw, y, bw, TASKBAR_H, tag)) win_taskbar(pg[k]);
+  for (int i = 0; i < n; i++) {
+    char tag[64]; std::snprintf(tag, sizeof tag, "task:%s", page_title(pg[i]));
+    if (hit(bx0 + slot_of[i] * bw, y, bw, TASKBAR_H, tag)) win_taskbar(pg[i]);
   }
 }
 
