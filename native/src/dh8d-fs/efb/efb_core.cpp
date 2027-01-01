@@ -6,6 +6,7 @@
 #include "../clcal.h"
 #include "../thrcal.h"
 #include "../cabin.h"
+#include "../covers.h"
 #include "../../core/core_int.h"
 #include "../../sys/misc/work_file.h"
 #include "../../sys/avx/fms_ctx.h"
@@ -16,10 +17,13 @@ namespace efb {
 
 static const Settings kSetDefaults = {"", 0, -1, 0, 1.0, 84, 13, 0, 2, 0, {0, 0}, 1, 5, 2, 1.0, 1.0, 1.0, 0, 0};
 Settings SET = kSetDefaults;
+static int g_fp_fallback = 1, g_charts_fallback = 0;
+static char g_src_liv[32] = "";
 void settings_defaults() {
   SET = kSetDefaults;
   static const int kTask[] = {P_SET, P_THR, P_FAIL, P_SYS, P_CALC, P_GROUND, P_SB, P_LOAD, P_PERF, P_KNEE, P_CHARTS, P_CLIST, 0};
   for (int i = 0; i < TASK_SLOT_N; i++) SET.task_slot[i] = kTask[i];
+  g_fp_fallback = 1; g_charts_fallback = 0; g_src_liv[0] = 0;
   thr::defaults(); clv::defaults();
 }
 void sb_publish() { dh8::avx::fms::sb_set_efb_id(SET.sb_id); }
@@ -160,7 +164,7 @@ int settings_text(char *b, int n) {
                        SET.yoke_hide[0], SET.yoke_hide[1], SET.bright_auto, SET.wallpaper, SET.accent, SET.vol_all, SET.vol_eng, SET.vol_env,
                        SET.sync_baro, SET.sync_lights, SET.rnd_excl, SET.rnd_multi, SET.fail_instr, SET.fail_escal, SET.fd_single, SET.bright_auto, SET.steep, SET.plate, SET.spd_hide ? 0 : 1, SET.card_hide ? 0 : 1, SET.sync_mins, SET.yoke_wear, SET.cab_always, SET.cab_enable, SET.cab_cover, SET.cab_pack, SET.mtop, SET.charts_night, SET.sb_hide);
   if (k < 0 || k >= n) return k;
-  const int p = k + std::snprintf(b + k, n - k, "fp_src=%d\n", SET.fp_src);
+  const int p = k + std::snprintf(b + k, n - k, "fp_src=%d\ncharts_src=%d\n", g_fp_fallback, g_charts_fallback);
   if (p >= n) return p;
   const int m = p + std::snprintf(b + p, n - p, "ext_halogen=%d\npos_lts=%d\ngnd_stby=%d\ncab_warm=%d\ncab_acc_lvl=%.2f\ncab_mus_auto=%d\ncab_music=%d\ncab_mus_vol=%.2f\nnws_yaw=%d\nyoke_clip=%d\nyoke_hub=%d\nfms_apu=%d\ncab_accent=%s\n", SET.ext_hal, SET.pos_sec, SET.gnd_stby,
                                   SET.cab_warm, SET.cab_acc_lvl, SET.cab_mus_auto, SET.cab_mus, SET.cab_mus_vol, SET.nws_yaw, SET.clip_hide ? 0 : 1, SET.hub_blk, SET.fms_apu, SET.cab_accent);
@@ -169,11 +173,11 @@ int settings_text(char *b, int n) {
   if (q < 0 || q >= n) return q;
   int r = q + clv::cfg_text(b + q, n - q);
   for (int i = 0; i < TASK_SLOT_N && r > 0 && r < n; i++) r += std::snprintf(b + r, n - r, "task%d=%d\n", i + 1, SET.task_slot[i]);
-  if (r > 0 && r < n) r += std::snprintf(b + r, n - r, "chk_prov=%s\n", SET.chk_prov);
+  if (r > 0 && r < n) r += std::snprintf(b + r, n - r, "chk_prov=%s\nfp_liv=%s\ncharts_liv=%s\n", SET.chk_prov, SET.fp_liv, SET.charts_liv);
   return r;
 }
 void save_settings() {
-  char b[2048];
+  char b[4096];
   const int k = settings_text(b, sizeof b);
   sb_publish();   // also when the file cannot be written
   FILE *f = dh8::misc::open_work_file(kCfg, "wb");
@@ -226,11 +230,13 @@ int settings_line(char *l) {
     else if (!std::strcmp(l, "fms_apu")) SET.fms_apu = std::atoi(e) ? 1 : 0;
     else if (!std::strcmp(l, "pos_lts")) SET.pos_sec = std::atoi(e) ? 1 : 0;
     else if (!std::strcmp(l, "nws_yaw")) SET.nws_yaw = std::atoi(e) ? 1 : 0;
-    else if (!std::strcmp(l, "charts_src")) {}   // older file: Charts is LIDO only
+    else if (!std::strcmp(l, "charts_src")) { SET.charts_src = std::atoi(e) ? 1 : 0; g_charts_fallback = SET.charts_src; }
     else if (!std::strcmp(l, "charts_night")) SET.charts_night = std::atoi(e) ? 1 : 0;
     else if (!std::strcmp(l, "sb_hide")) SET.sb_hide = std::atoi(e) ? 1 : 0;
-    else if (!std::strcmp(l, "fp_src")) SET.fp_src = std::atoi(e) ? 1 : 0;
+    else if (!std::strcmp(l, "fp_src")) { SET.fp_src = std::atoi(e) ? 1 : 0; g_fp_fallback = SET.fp_src; }
     else if (!std::strcmp(l, "chk_prov")) std::snprintf(SET.chk_prov, sizeof SET.chk_prov, "%s", e);
+    else if (!std::strcmp(l, "fp_liv")) std::snprintf(SET.fp_liv, sizeof SET.fp_liv, "%s", e);
+    else if (!std::strcmp(l, "charts_liv")) std::snprintf(SET.charts_liv, sizeof SET.charts_liv, "%s", e);
     else if (l[0] == 't' && l[1] == 'a' && l[2] == 's' && l[3] == 'k' && l[4] >= '1' && l[4] <= '9') {
       const int i = std::atoi(l + 4) - 1;
       if (i >= 0 && i < TASK_SLOT_N) {
@@ -299,7 +305,59 @@ void settings_boot(const char *t, int n) {
     dh8::log("efb: settings loaded (%d settings%s; SimBrief ID %s)", known, o, sb == 2 ? "set" : sb ? "empty" : "not in the file");
   }
   sb_publish();
+  g_src_liv[0] = 0;
+  sources_update();
   dh8::log("efb: DH8D EFB ready (%s)", SET.sb_id[0] ? "SimBrief ID set" : "no SimBrief ID");
+}
+
+static std::string src_liv_key() {
+  std::string k = covers::livery_key();
+  if (k.size() > 28) k.resize(28);
+  for (char &c : k) if (c == ';' || c == '=' || (unsigned char)c < 32) c = '_';
+  return k.empty() ? "none" : k;
+}
+static int map_get(const char *map, const std::string &key, int fallback) {
+  const std::string all = std::string(";") + map, k = ";" + key + "=";
+  const size_t i = all.find(k);
+  return i == std::string::npos ? fallback : std::atoi(all.c_str() + i + k.size());
+}
+static void map_put(char *map, int cap, const std::string &key, int v) {
+  std::string all = std::string(";") + map;
+  const std::string k = ";" + key + "=";
+  const size_t i = all.find(k);
+  if (i != std::string::npos) {
+    const size_t e = all.find(';', i + 1);
+    all.erase(i, (e == std::string::npos ? all.size() : e) - i);
+  }
+  std::string s = all + k + std::to_string(v);
+  while (!s.empty() && s[0] == ';') s.erase(0, 1);
+  while ((int)s.size() >= cap) {
+    const size_t e = s.rfind(';');
+    if (e == std::string::npos) { s.clear(); break; }
+    s.resize(e);
+  }
+  std::snprintf(map, cap, "%s", s.c_str());
+}
+void sources_update() {
+  const std::string k = src_liv_key();
+  if (k == g_src_liv) return;
+  std::snprintf(g_src_liv, sizeof g_src_liv, "%s", k.c_str());
+  SET.fp_src = map_get(SET.fp_liv, k, g_fp_fallback) ? 1 : 0;
+  SET.charts_src = map_get(SET.charts_liv, k, g_charts_fallback) ? 1 : 0;
+  if (SET.charts_src != 0) SET.charts_src = 0;   // LIDO is the only Charts source on this tablet
+}
+void fp_choose(int v) {
+  sources_update();
+  SET.fp_src = v ? 1 : 0;
+  map_put(SET.fp_liv, (int)sizeof SET.fp_liv, src_liv_key(), SET.fp_src);
+  save_settings();
+}
+void charts_choose(int v) {
+  sources_update();
+  SET.charts_src = v ? 1 : 0;
+  if (SET.charts_src != 0) SET.charts_src = 0;
+  map_put(SET.charts_liv, (int)sizeof SET.charts_liv, src_liv_key(), SET.charts_src);
+  save_settings();
 }
 static void load_settings() {
   FILE *f = dh8::misc::open_work_file(kCfg, "rb");
@@ -417,6 +475,7 @@ static void update() {
   fail_update();
   maint_update();
   checklist_update();
+  sources_update();
   perf_publish();
   { static int fc = -1; if (fc != SET.fd_single) { fc = SET.fd_single; lset("DH8D_FD_SINGLE_CUE", fc); } }   // FD_CUE: PFD FD type, on change
   g_fms_apu = SET.fms_apu;

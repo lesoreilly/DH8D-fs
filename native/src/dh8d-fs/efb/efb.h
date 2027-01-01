@@ -107,11 +107,17 @@ struct Settings {
   int yoke_wear = 1;
   int charts_night = 0;    // Charts view: 0 Day (default), 1 Night. Saved as charts_night.
   int sb_hide = 0;         // Accounts: 1 masks the SimBrief ID on the tablet. Saved as sb_hide.
-  int fp_src = 1;          // Flight Planner: 0 Sim, 1 SimBrief (default). Saved as fp_src.
+  int fp_src = 1;          // Flight Planner in use now: 0 MSFS 2024, 1 SimBrief (default). fp_src in the file is the fallback for a livery with no fp_liv entry.
+  int charts_src = 0;      // Charts source in use now: 0 LIDO. charts_src in the file is the fallback for a livery with no charts_liv entry.
   int task_slot[TASK_SLOT_N] = {P_SET, P_THR, P_FAIL, P_SYS, P_CALC, P_GROUND, P_SB, P_LOAD, P_PERF, P_KNEE, P_CHARTS, P_CLIST, 0};
                            // task-bar slots left to right; 0 empty. Saved as task1 .. task13.
   char chk_prov[200] = ""; // checklist provider of each livery: "livery=provider;..." Saved as chk_prov.
+  char fp_liv[200] = "";   // Flight Planner of each livery: "livery=0|1;..." Saved as fp_liv.
+  char charts_liv[200] = ""; // Charts source of each livery: "livery=0;..." Saved as charts_liv.
 };
+void sources_update();                   // restore Flight Planner and Charts source for the livery loaded now
+void fp_choose(int v);                   // keep the Flight Planner choice for this livery
+void charts_choose(int v);               // keep the Charts source choice for this livery
 extern Settings SET;
 void save_settings();
 int settings_text(char *b, int n);                       // the dh8d_efb.cfg text (key=value lines)

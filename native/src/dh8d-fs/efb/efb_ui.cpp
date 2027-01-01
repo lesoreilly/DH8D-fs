@@ -710,13 +710,13 @@ __attribute__((visibility("default"), export_name("dh8defb_smoke_dump"))) void d
   dh8d::efb::shell_dump();
 }
 __attribute__((visibility("default"), export_name("dh8defb_smoke_cfg"))) void dh8defb_smoke_cfg(int mode) {
-  static char b[2048];
+  static char b[4096];
   if (mode == 0) {
     dh8d::efb::settings_text(b, sizeof b);
-    char o[2048]; int j = 0;
+    char o[4096]; int j = 0;
     for (int i = 0; b[i] && j < (int)sizeof o - 1; i++) o[j++] = b[i] == '\n' ? ';' : b[i];
     o[j] = 0;
-    char pre[2060]; std::snprintf(pre, sizeof pre, "EFBCFG|%s", o); dh8::plat::logmsg(pre);   // dh8::log cuts at 511 characters: the text is longer since the placard option
+    char pre[4120]; std::snprintf(pre, sizeof pre, "EFBCFG|%s", o); dh8::plat::logmsg(pre);   // dh8::log cuts at 511 characters: the text is longer since the placard option
     return;
   }
   dh8d::efb::SET.yoke_hide[0] = dh8d::efb::SET.yoke_hide[1] = 0;

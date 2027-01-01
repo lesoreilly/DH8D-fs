@@ -18,6 +18,8 @@ Settings > Accounts > Checklist provider picks the list. The Checklist app has t
 
 The choice is saved for the livery loaded now. Another livery can use another provider. The saved map is `chk_prov` in `dh8d_efb.cfg`, as `livery=provider` pairs separated by `;`. The livery key is the same plain livery name the cabin light uses.
 
+Flight Planner and Charts source on the same Accounts page are saved the same way, as `fp_liv` and `charts_liv`. An older file that only has the global `fp_src` still loads: that value is used until the livery has its own `fp_liv` entry.
+
 If the saved provider file is missing, the tablet uses Fly UK until that file is back or another provider is chosen.
 
 ## Import folder
