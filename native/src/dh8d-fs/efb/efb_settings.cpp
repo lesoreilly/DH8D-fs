@@ -518,9 +518,20 @@ static float st_personal(float x, float y, float w) {
   T(x + 66, y + 52, SET.dark ? "Dark" : "Light", 19, false, L, c.text);
   y += 90;
   y = group(x, y, "Task bar");
+  checklist_update();
+  y = group(x, y, "Checklist");
+  y += hint(x, y, w, "The provider is kept for the livery you fly now. Put extra lists in the work/checklists folder, then open the Checklist app and tap Reload files.");
+  y += 8;
+  static Opt PROV_OPT[16];
+  const int pn = checklist_provider_n() < 16 ? checklist_provider_n() : 16;
+  for (int i = 0; i < pn; i++) PROV_OPT[i] = {i, checklist_provider_name(i), false};
+  y = row_list(x, y, w, "Checklist provider", "Normal checklist used by the Checklist app.", nullptr, PROV_OPT, pn, checklist_provider_cur(),
+               [](int v) { checklist_provider_choose(v); });
+  y += 12;
+  y = group(x, y, "Task bar");
   y += hint(x, y, w, "Each slot is one place on the task bar, from the left. A slot can be left empty. The same app is moved if it is already in another slot.");
   y += 16;
-  static Opt TASK_OPT[12];
+  static Opt TASK_OPT[14];
   static const SetFn TASK_SET[TASK_SLOT_N] = {
     [](int v) { set_task_slot(0, v); }, [](int v) { set_task_slot(1, v); }, [](int v) { set_task_slot(2, v); },
     [](int v) { set_task_slot(3, v); }, [](int v) { set_task_slot(4, v); }, [](int v) { set_task_slot(5, v); },
@@ -530,7 +541,7 @@ static float st_personal(float x, float y, float w) {
   };
   TASK_OPT[0] = {0, "Empty", false};
   int no = 1;
-  static const int TASK_APPS[] = {P_SET, P_THR, P_FAIL, P_SYS, P_CALC, P_GROUND, P_SB, P_LOAD, P_PERF, P_KNEE, P_CHARTS};
+  static const int TASK_APPS[] = {P_SET, P_THR, P_FAIL, P_SYS, P_CALC, P_GROUND, P_SB, P_LOAD, P_PERF, P_KNEE, P_CHARTS, P_CLIST};
   for (int p : TASK_APPS) TASK_OPT[no++] = {p, page_title(p), p == P_CHARTS && !charts_available()};
   for (int i = 0; i < TASK_SLOT_N; i++) {
     char lab[16]; std::snprintf(lab, sizeof lab, "Slot %d", i + 1);
@@ -645,7 +656,15 @@ static float st_about(float x, float y, float w) {
   row("Device name", "DH8D-EFB-01", 44);
   row("Screen", "12.3\" 1536\xC3\x97" "1024", 44);
   row("Wallpapers", "tcplanes artwork", 44);
-  return y + 20;
+  y += 16;
+  T(x, y + 14, "Checklist", 19, false, L, c.text2);
+  y += 36;
+  T(x, y + 14, "The built-in normal checklist is from Fly UK.", 17, false, L, c.text);
+  y += 28;
+  T(x, y + 14, "https://flyuk.aero/assets/downloads/resources/checklists/", 15, false, L, c.text2);
+  y += 22;
+  T(x, y + 14, "UKV-PRD-DASH8 Q400-CHECKLIST-V1.pdf", 15, false, L, c.text2);
+  return y + 40;
 }
 
 // ================================================================ Settings: AIRCRAFT pages
