@@ -518,17 +518,6 @@ static float st_personal(float x, float y, float w) {
   T(x + 66, y + 52, SET.dark ? "Dark" : "Light", 19, false, L, c.text);
   y += 90;
   y = group(x, y, "Task bar");
-  checklist_update();
-  y = group(x, y, "Checklist");
-  y += hint(x, y, w, "The provider is kept for the livery you fly now. Put extra lists in the work/checklists folder, then open the Checklist app and tap Reload files.");
-  y += 8;
-  static Opt PROV_OPT[16];
-  const int pn = checklist_provider_n() < 16 ? checklist_provider_n() : 16;
-  for (int i = 0; i < pn; i++) PROV_OPT[i] = {i, checklist_provider_name(i), false};
-  y = row_list(x, y, w, "Checklist provider", "Normal checklist used by the Checklist app.", nullptr, PROV_OPT, pn, checklist_provider_cur(),
-               [](int v) { checklist_provider_choose(v); });
-  y += 12;
-  y = group(x, y, "Task bar");
   y += hint(x, y, w, "Each slot is one place on the task bar, from the left. A slot can be left empty. The same app is moved if it is already in another slot.");
   y += 16;
   static Opt TASK_OPT[14];
@@ -542,7 +531,15 @@ static float st_personal(float x, float y, float w) {
   TASK_OPT[0] = {0, "Empty", false};
   int no = 1;
   static const int TASK_APPS[] = {P_SET, P_THR, P_FAIL, P_SYS, P_CALC, P_GROUND, P_SB, P_LOAD, P_PERF, P_KNEE, P_CHARTS, P_CLIST};
-  for (int p : TASK_APPS) TASK_OPT[no++] = {p, page_title(p), p == P_CHARTS && !charts_available()};
+  int apps[12];
+  const int napp = (int)(sizeof TASK_APPS / sizeof TASK_APPS[0]);
+  for (int i = 0; i < napp; i++) apps[i] = TASK_APPS[i];
+  for (int a = 1; a < napp; a++) {
+    const int v = apps[a]; int b = a - 1;
+    while (b >= 0 && std::strcmp(page_title(apps[b]), page_title(v)) > 0) { apps[b + 1] = apps[b]; b--; }
+    apps[b + 1] = v;
+  }
+  for (int i = 0; i < napp; i++) TASK_OPT[no++] = {apps[i], page_title(apps[i]), apps[i] == P_CHARTS && !charts_available()};
   for (int i = 0; i < TASK_SLOT_N; i++) {
     char lab[16]; std::snprintf(lab, sizeof lab, "Slot %d", i + 1);
     y = row_list(x, y, w, lab, nullptr, nullptr, TASK_OPT, no, SET.task_slot[i], TASK_SET[i]);
@@ -627,7 +624,38 @@ static float st_accounts(float x, float y, float w) {
   const int ls = dh8::avx::fms::dl_link_state();
   T(x, y + 14, "Hoppie logon code", 19, false, L, c.text2);
   T(x, y + 48, ls == 1 ? "Not set" : ls == 0 ? "Data link off" : ls == 5 ? "Set, no answer from the network" : "Set", 22, true, L, ls >= 2 && ls <= 4 ? c.green : ls == 0 ? c.text : c.amber);
-  return y + 90 + hint(x, y + 74, w, "Enter or paste it in the simulator's toolbar at the top of the screen: DH8D-fs > Data link. You can also type it on the FMS DATALINK page.");
+  y += 90 + hint(x, y + 74, w, "Enter or paste it in the simulator's toolbar at the top of the screen: DH8D-fs > Data link. You can also type it on the FMS DATALINK page.");
+  y = group(x, y, "Sources");
+#ifdef DH8_MSFS2020
+  static const Opt O_PLAN[2] = {{0, "Sim", true}, {1, "SimBrief", false}};
+  y = row_list(x, y, w, "Flight Planner", "Where the Route app takes the flight plan from.",
+               "Sim reads the simulator flight planner on MSFS 2024 and is not available on MSFS 2020. SimBrief stays available.",
+               O_PLAN, 2, 1, +[](int v) { SET.fp_src = v ? 1 : 0; set_save(); });
+#else
+  static const Opt O_PLAN[2] = {{0, "Sim", false}, {1, "SimBrief", false}};
+  y = row_list(x, y, w, "Flight Planner", "Where the Route app takes the flight plan from.",
+               "Sim imports the simulator flight planner. SimBrief fetches the latest OFP, weights, and fuel.",
+               O_PLAN, 2, SET.fp_src, +[](int v) { SET.fp_src = v ? 1 : 0; set_save(); });
+#endif
+#ifdef DH8_MSFS2020
+  static const Opt O_CHARTS[1] = {{0, "LIDO", true}};
+  y = row_list(x, y, w, "Charts source", "Which chart provider the Charts app uses.",
+               "LIDO is the simulator Charts API on MSFS 2024 and is not available on MSFS 2020.",
+               O_CHARTS, 1, 0, +[](int) {});
+#else
+  static const Opt O_CHARTS[1] = {{0, "LIDO", false}};
+  y = row_list(x, y, w, "Charts source", "Which chart provider the Charts app uses.",
+               "LIDO uses the simulator Charts API.",
+               O_CHARTS, 1, 0, +[](int) {});
+#endif
+  checklist_update();
+  static Opt PROV_OPT[16];
+  const int pn = checklist_provider_n() < 16 ? checklist_provider_n() : 16;
+  for (int i = 0; i < pn; i++) PROV_OPT[i] = {i, checklist_provider_name(i), false};
+  y = row_list(x, y, w, "Checklist provider", "Normal checklist used by the Checklist app. Kept for the livery you fly now.",
+               "Put extra lists in the work/checklists folder, then open the Checklist app and tap Reload files.",
+               PROV_OPT, pn, checklist_provider_cur(), [](int v) { checklist_provider_choose(v); });
+  return y + 20;
 }
 static float st_about(float x, float y, float w) {
   const SP &c = sp();
@@ -721,30 +749,6 @@ static float cust_avio(float x, float y, float w) {
                "Off: two independent units, as in the real aircraft. What is entered on one CDU stays there; send it across with XFILL on the "
                "other CDU (flight plan, fuel or all). On: entries and uplinked routes go to both units at once, handy when flying alone.",
                O_FMS, 2, dh8::avx::fms::SETTINGS.dual_sync ? 1 : 0, +[](int v) { dh8::avx::fms::fms_sync_option(v != 0); });
-  y = group(x, y, "Flight Planner");
-#ifdef DH8_MSFS2020
-  static const Opt O_PLAN[2] = {{0, "Sim", true}, {1, "SimBrief", false}};
-  y = row_list(x, y, w, "Flight Planner", "Where the Route app takes the flight plan from.",
-               "Sim reads the simulator flight planner on MSFS 2024 and is not available on MSFS 2020. SimBrief stays available.",
-               O_PLAN, 2, 1, +[](int v) { SET.fp_src = v ? 1 : 0; set_save(); });
-#else
-  static const Opt O_PLAN[2] = {{0, "Sim", false}, {1, "SimBrief", false}};
-  y = row_list(x, y, w, "Flight Planner", "Where the Route app takes the flight plan from.",
-               "Sim imports the simulator flight planner. SimBrief fetches the latest OFP, weights, and fuel.",
-               O_PLAN, 2, SET.fp_src, +[](int v) { SET.fp_src = v ? 1 : 0; set_save(); });
-#endif
-  y = group(x, y, "Charts");
-#ifdef DH8_MSFS2020
-  static const Opt O_CHARTS[1] = {{0, "LIDO", true}};
-  y = row_list(x, y, w, "Charts source", "Which chart provider the Charts app uses.",
-               "LIDO is the simulator Charts API on MSFS 2024 and is not available on MSFS 2020.",
-               O_CHARTS, 1, 0, +[](int) {});
-#else
-  static const Opt O_CHARTS[1] = {{0, "LIDO", false}};
-  y = row_list(x, y, w, "Charts source", "Which chart provider the Charts app uses.",
-               "LIDO uses the simulator Charts API.",
-               O_CHARTS, 1, 0, +[](int) {});
-#endif
   return y;
 }
 static float sec_controls(float x, float y, float w) {

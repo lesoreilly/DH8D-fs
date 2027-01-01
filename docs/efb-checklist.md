@@ -14,7 +14,7 @@ The Checklist app shows that name and that URL while the Fly UK list is in use. 
 
 ## Choosing a provider
 
-Settings > Personalization > Checklist provider picks the list. The Checklist app has the same choice.
+Settings > Accounts > Checklist provider picks the list. The Checklist app has the same choice.
 
 The choice is saved for the livery loaded now. Another livery can use another provider. The saved map is `chk_prov` in `dh8d_efb.cfg`, as `livery=provider` pairs separated by `;`. The livery key is the same plain livery name the cabin light uses.
 
