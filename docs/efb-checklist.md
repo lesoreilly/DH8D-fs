@@ -24,7 +24,7 @@ Flight Planner and Charts source on the same Accounts page are saved the same wa
 
 If the saved provider file is missing, the tablet uses Fly UK until that file is back or another provider is chosen.
 
-Previous and Next change section. Up and Down move the focus bar from one checklist item to the next. Header and note lines are not focus items. The other Next button checks off the focused item and moves to the next item. A long section shows part of the list at a time. The scroll bar, or the mouse wheel, moves the list. When the focus is on the last visible item, Next or Down scrolls so the item just left stays at the top and the new focused item is the second item. After the last item, the list shows "checklist complete - Advance to next checklist". Next on that line opens the next section and puts the focus on its first checklist item.
+Previous and Next checklist change section. The up and down arrows move the focus bar from one checklist item to the next. Header and note lines are not focus items. Next checks off the focused item and moves to the next item. A long section shows part of the list at a time. The scroll bar, or the mouse wheel, moves the list. When the focus is on the last visible item, Next or Down scrolls so the item just left stays at the top and the new focused item is the second item. After the last item, the list shows "checklist complete - Advance to next checklist". Next on that line opens the next section and puts the focus on its first checklist item.
 
 A checklist item has a tick box. A header or note line, such as Passing 10'000 ft or Start Boarding, has no tick box and is drawn as a bar. The header text is the same green used before the bar. The section count and the total count only checklist items.
 

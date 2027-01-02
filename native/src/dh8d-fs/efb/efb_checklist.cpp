@@ -529,7 +529,7 @@ void draw_checklist() {
     const int end_i = sec.n;
     if (end_i >= first && end_i < first + vis + 1) {
       const float y = iy + 56 + (end_i - first) * row_h;
-      if (y + 40 < iy + ih - 68 && button_t(ix + iw - 196, y + 4, 120, 36, "Next", "clnextend", B_ACCENT, g_sec + 1 < b.ns, 18)) {
+      if (y + 40 < iy + ih - 68 && button_t(ix + iw - 236, y + 4, 160, 36, "Next checklist", "clnextend", B_ACCENT, g_sec + 1 < b.ns, 16)) {
         enter_section(g_sec + 1);
         g_focus = first_focus(b.sec[g_sec]);
       }
@@ -562,18 +562,18 @@ void draw_checklist() {
   if (button_t(ix + 16, iy + ih - 60, 140, 44, "Previous", "clprevsec", B_NORMAL, g_sec > 0, 20)) {
     enter_section(g_sec - 1); g_focus = first_focus(b.sec[g_sec]);
   }
-  if (button_t(ix + 164, iy + ih - 60, 120, 44, "Next", "clnextsec", B_NORMAL, g_sec + 1 < b.ns, 20)) {
+  if (button_t(ix + 164, iy + ih - 60, 180, 44, "Next checklist", "clnextsec", B_NORMAL, g_sec + 1 < b.ns, 18)) {
     enter_section(g_sec + 1); g_focus = first_focus(b.sec[g_sec]);
   }
-  if (button(ix + 292, iy + ih - 60, 150, 44, "Clear ticks", B_GHOST, true, 18)) std::memset(g_on, 0, sizeof g_on);
-  if (button_t(ix + 450, iy + ih - 60, 80, 44, "Up", "clfocusup", B_NORMAL, g_on_end || prev_focus(sec, g_focus) >= 0, 20)) {
+  if (button(ix + 352, iy + ih - 60, 150, 44, "Clear ticks", B_GHOST, true, 18)) std::memset(g_on, 0, sizeof g_on);
+  if (button_t(ix + 510, iy + ih - 60, 72, 44, "\xE2\x86\x91", "clfocusup", B_NORMAL, g_on_end || prev_focus(sec, g_focus) >= 0, 22)) {
     if (g_on_end) { g_on_end = false; g_focus = last_focus(sec); }
     else g_focus = prev_focus(sec, g_focus);
     keep_focus_visible(g_focus, vis, maxs);
   }
-  if (button_t(ix + 538, iy + ih - 60, 92, 44, "Down", "clfocusdn", B_NORMAL, !g_on_end && (next_focus(sec, g_focus) >= 0 || sec.n), 20))
+  if (button_t(ix + 590, iy + ih - 60, 72, 44, "\xE2\x86\x93", "clfocusdn", B_NORMAL, !g_on_end && (next_focus(sec, g_focus) >= 0 || sec.n), 22))
     advance_focus(sec, vis, rows);
-  if (button_t(ix + 638, iy + ih - 60, 110, 44, "Next", "clnextitem", B_ACCENT, g_on_end ? g_sec + 1 < b.ns : g_focus >= 0, 20)) {
+  if (button_t(ix + 670, iy + ih - 60, 110, 44, "Next", "clnextitem", B_ACCENT, g_on_end ? g_sec + 1 < b.ns : g_focus >= 0, 20)) {
     if (g_on_end) { enter_section(g_sec + 1); g_focus = first_focus(b.sec[g_sec]); }
     else { g_on[g_sec][g_focus] = 1; advance_focus(sec, vis, rows); }
   }
