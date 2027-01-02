@@ -114,6 +114,8 @@ struct Settings {
   char chk_prov[200] = ""; // checklist provider of each livery: "livery=provider;..." Saved as chk_prov.
   char fp_liv[200] = "";   // Flight Planner of each livery: "livery=0|1;..." Saved as fp_liv.
   char charts_liv[200] = ""; // Charts source of each livery: "livery=0;..." Saved as charts_liv.
+  int web_on = 0;            // 1 serves the tablet picture on the local network. Saved as web_on.
+  int web_port = 6767;       // LAN port of the tablet server. Saved as web_port. Default 6767.
 };
 void sources_update();                   // restore Flight Planner and Charts source for the livery loaded now
 void fp_choose(int v);                   // keep the Flight Planner choice for this livery

@@ -8,6 +8,7 @@
 #include "mapview.h"
 #include "screens.h"
 #include "../core/dh8.h"
+#include "../dh8d-fs/efb/efb_capture.h"
 
 namespace dh8 {
 namespace g {
@@ -67,10 +68,19 @@ void fix(Rec &r) {
   for (size_t i = 0; i < r.path.size(); i++) { if (r.path[i].fill) r.path[i].fill = r.vert.data() + r.vf[i]; if (r.path[i].stroke) r.path[i].stroke = r.vert.data() + r.vs[i]; }
 }
 void send(Rec &r) {
+  const bool cap = dh8d::efb::capture_frame_on();
+  if (cap) dh8d::efb::capture_begin();
   for (Cmd &c : r.cmd) {
-    if (c.kind == 2) fsRenderTriangles(gUser, &c.paint, c.op, &c.sc, r.vert.data() + c.v0, c.nv);
-    else if (c.kind == 1) fsRenderStroke(gUser, &c.paint, c.op, &c.sc, c.fringe, c.sw, r.path.data() + c.p0, c.np);
-    else fsRenderFill(gUser, &c.paint, c.op, &c.sc, c.fringe, c.hasb ? c.bounds : nullptr, r.path.data() + c.p0, c.np);
+    if (c.kind == 2) {
+      fsRenderTriangles(gUser, &c.paint, c.op, &c.sc, r.vert.data() + c.v0, c.nv);
+      if (cap) dh8d::efb::capture_triangles(&c.paint, &c.sc, r.vert.data() + c.v0, c.nv);
+    } else if (c.kind == 1) {
+      fsRenderStroke(gUser, &c.paint, c.op, &c.sc, c.fringe, c.sw, r.path.data() + c.p0, c.np);
+      if (cap) dh8d::efb::capture_stroke(&c.paint, &c.sc, r.path.data() + c.p0, c.np);
+    } else {
+      fsRenderFill(gUser, &c.paint, c.op, &c.sc, c.fringe, c.hasb ? c.bounds : nullptr, r.path.data() + c.p0, c.np);
+      if (cap) dh8d::efb::capture_fill(&c.paint, &c.sc, r.path.data() + c.p0, c.np);
+    }
   }
 }
 void clear(Rec &r) { r.cmd.clear(); r.path.clear(); r.vert.clear(); r.vf.clear(); r.vs.clear(); }

@@ -472,6 +472,22 @@ static float st_display(float x, float y, float w) {
   T(x + 66, y + 12, "Automatic (light sensor)", 19, false, L, c.text);
   y += 40;
   y += hint(x, y, w, "Automatic follows the daylight outside (sun elevation); moving the slider switches it off.");
+  y += 28;
+  T(x, y + 14, "Remote tablet", 19, false, L, c.text);
+  y += 36;
+  bool tap = false;
+  y = row_toggle(x, y, w, "Serve the tablet", "The iPad opens the same screens on the local network.", nullptr, SET.web_on != 0, &tap);
+  if (tap) { SET.web_on = SET.web_on ? 0 : 1; set_save(); }
+  static char port[8] = "6767";
+  static int port_seen = -1;
+  if (port_seen != SET.web_port) { std::snprintf(port, sizeof port, "%d", SET.web_port); port_seen = SET.web_port; }
+  T(x, y + 14, "Port", 19, false, L, c.text);
+  y += 28;
+  field_t(x, y, 180, "Port", port, (int)sizeof port, "6767", false, nullptr);
+  const int typed = std::atoi(port);
+  if (typed >= 1 && typed <= 65535 && typed != SET.web_port) { SET.web_port = typed; port_seen = typed; set_save(); }
+  y += 56;
+  y += hint(x, y, w, "Start the tablet server on this PC, then open http://PC-address:port on the iPad. The default port is 6767.");
   return y + 30;
 }
 static float st_personal(float x, float y, float w) {

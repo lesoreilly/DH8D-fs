@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>DH8D tablet</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #111; color: #ddd; font-family: sans-serif; overflow: hidden; }
+  #stage { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; }
+  canvas { max-width: 100%; max-height: 100%; touch-action: none; background: #000; }
+  #msg { position: absolute; left: 12px; right: 12px; bottom: 10px; font-size: 14px; opacity: 0.85; }
+</style>
+</head>
+<body>
+<div id="stage"><canvas id="c" width="1536" height="1024"></canvas></div>
+<div id="msg">Connecting…</div>
+<script>
+const canvas = document.getElementById('c');
+const ctx = canvas.getContext('2d');
+const msg = document.getElementById('msg');
+const img = new Image();
+let last = 0;
+
+function pos(ev) {
+  const r = canvas.getBoundingClientRect();
+  const src = ev.touches && ev.touches[0] ? ev.touches[0] : (ev.changedTouches && ev.changedTouches[0] ? ev.changedTouches[0] : ev);
+  const x = (src.clientX - r.left) * (1536 / r.width);
+  const y = (src.clientY - r.top) * (1024 / r.height);
+  return { x: Math.max(0, Math.min(1536, x)), y: Math.max(0, Math.min(1024, y)) };
+}
+let chain = Promise.resolve();
+function send(line) {
+  chain = chain.then(function () { return fetch('/input', { method: 'POST', body: line }); }).catch(function () {});
+}
+function refresh() {
+  img.onload = function () {
+    ctx.drawImage(img, 0, 0, 1536, 1024);
+    msg.textContent = '';
+  };
+  img.onerror = function () { msg.textContent = 'Waiting for the tablet picture. Turn Serve the tablet on in Settings > Display.'; };
+  img.src = '/frame.jpg?t=' + Date.now();
+}
+setInterval(refresh, 160);
+refresh();
+
+canvas.addEventListener('pointerdown', function (ev) {
+  canvas.setPointerCapture(ev.pointerId);
+  const p = pos(ev); send('down ' + p.x.toFixed(1) + ' ' + p.y.toFixed(1));
+});
+canvas.addEventListener('pointermove', function (ev) {
+  if (!ev.buttons && ev.pointerType !== 'touch') return;
+  const now = Date.now(); if (now - last < 30) return; last = now;
+  const p = pos(ev); send('move ' + p.x.toFixed(1) + ' ' + p.y.toFixed(1));
+});
+canvas.addEventListener('pointerup', function (ev) {
+  const p = pos(ev); send('up ' + p.x.toFixed(1) + ' ' + p.y.toFixed(1));
+});
+canvas.addEventListener('wheel', function (ev) {
+  ev.preventDefault();
+  const p = pos(ev);
+  send('wheel ' + p.x.toFixed(1) + ' ' + p.y.toFixed(1) + ' ' + (ev.deltaY < 0 ? 1 : -1));
+}, { passive: false });
+</script>
+</body>
+</html>

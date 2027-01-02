@@ -7,6 +7,7 @@
 #include "../../gfx/screens.h"
 #include "../../gfx/mapview.h"
 #include "../efb/efb.h"
+#include "../efb/efb_capture.h"
 #include "../covers.h"
 
 namespace dh8 {
@@ -69,6 +70,7 @@ static void gfx_init(int gauge, GfxCtx vctx) {
     p.edgeAntiAlias = true;
     gCtx[gauge].vg = nvgCreateInternal(&p);
     if (gCtx[gauge].vg) g::cache_install(gCtx[gauge].vg);
+    if (gauge == EFB && gCtx[gauge].vg) dh8d::efb::capture_install(gCtx[gauge].vg);
   }
 }
 static void gfx_draw(int gauge, GfxCtx ctx, void *dd) {
@@ -80,7 +82,7 @@ static void gfx_draw(int gauge, GfxCtx ctx, void *dd) {
   static const int DW[GAUGES] = {4096, 1536, (int)REG_W, (int)COVER_S}, DH[GAUGES] = {3096, 1024, (int)REG_H, (int)COVER_S};
   const int w = d && d->winWidth > 0 ? d->winWidth : DW[gauge];
   const int h = d && d->winHeight > 0 ? d->winHeight : DH[gauge];
-  if (gauge == EFB) { dh8d::efb::gauge_draw(vg, w, h); dh8::mapview::end_frame(gauge, vg); return; }   // EFB tablet (VCockpit02)
+  if (gauge == EFB) { dh8d::efb::capture_frame(true); dh8d::efb::gauge_draw(vg, w, h); dh8d::efb::capture_flush(); dh8d::efb::capture_frame(false); dh8::mapview::end_frame(gauge, vg); return; }   // EFB tablet (VCockpit02)
   if (gauge == COVER) { dh8d::covers::draw(vg, w, h); return; }
   draw_gauge(gauge, vg, w, h);
   if (gauge == PANEL) dh8::mapview::end_frame(gauge, vg);

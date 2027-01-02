@@ -83,6 +83,12 @@ The saved Flight Planner default is still SimBrief, so a tablet that has never c
   - MSFS 2020 keeps ATC RTE on CPDLC. The toggle flashes `SIM RTE NOT ON MSFS 2020`.
 - Adding ATC RTE changes the saved FMS settings size, so an older FMS save does not restore SETTINGS until the FMS saves again.
 
+## Remote tablet
+
+- Settings > Display can serve the tablet on the local network. The default is off, port 6767. The choice is stored in `work/dh8d_efb.cfg` as `web_on` and `web_port`.
+- The sim PC runs `native/tablet-server/server.js`. That program listens on the LAN. The iPad opens `http://<PC address>:<port>` and sees the same tablet screen. Taps and wheel events go back to the tablet.
+- This is separate from the Web CDU export.
+
 ## Web CDU export
 
 - Both FMS CDU screens can be published for a browser CDU. Browser keys go into the same FMS key queue as the cockpit keys.

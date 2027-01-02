@@ -3,6 +3,7 @@
 #include <cstdlib>
 #include <cstring>
 #include "efb.h"
+#include "efb_capture.h"
 #include "../clcal.h"
 #include "../thrcal.h"
 #include "../cabin.h"
@@ -173,7 +174,7 @@ int settings_text(char *b, int n) {
   if (q < 0 || q >= n) return q;
   int r = q + clv::cfg_text(b + q, n - q);
   for (int i = 0; i < TASK_SLOT_N && r > 0 && r < n; i++) r += std::snprintf(b + r, n - r, "task%d=%d\n", i + 1, SET.task_slot[i]);
-  if (r > 0 && r < n) r += std::snprintf(b + r, n - r, "chk_prov=%s\nfp_liv=%s\ncharts_liv=%s\n", SET.chk_prov, SET.fp_liv, SET.charts_liv);
+  if (r > 0 && r < n) r += std::snprintf(b + r, n - r, "chk_prov=%s\nfp_liv=%s\ncharts_liv=%s\nweb_on=%d\nweb_port=%d\n", SET.chk_prov, SET.fp_liv, SET.charts_liv, SET.web_on ? 1 : 0, SET.web_port);
   return r;
 }
 void save_settings() {
@@ -237,6 +238,8 @@ int settings_line(char *l) {
     else if (!std::strcmp(l, "chk_prov")) std::snprintf(SET.chk_prov, sizeof SET.chk_prov, "%s", e);
     else if (!std::strcmp(l, "fp_liv")) std::snprintf(SET.fp_liv, sizeof SET.fp_liv, "%s", e);
     else if (!std::strcmp(l, "charts_liv")) std::snprintf(SET.charts_liv, sizeof SET.charts_liv, "%s", e);
+    else if (!std::strcmp(l, "web_on")) SET.web_on = std::atoi(e) ? 1 : 0;
+    else if (!std::strcmp(l, "web_port")) { const int v = std::atoi(e); SET.web_port = v >= 1 && v <= 65535 ? v : 6767; }
     else if (l[0] == 't' && l[1] == 'a' && l[2] == 's' && l[3] == 'k' && l[4] >= '1' && l[4] <= '9') {
       const int i = std::atoi(l + 4) - 1;
       if (i >= 0 && i < TASK_SLOT_N) {
@@ -464,6 +467,7 @@ static void init() {
 }
 static void update() {
   touch_poll();
+  capture_poll();
   toasts_expire();
   states_update();
   simbrief_update();

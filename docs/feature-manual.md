@@ -116,6 +116,14 @@ Home flight simulation only. Not for real-world flying.
 5. On MSFS 2020 the toggle flashes `SIM RTE NOT ON MSFS 2020` and ATC RTE stays CPDLC.
 6. After the first flight with this build, open the FMS settings once and let the FMS save, so a later load restores SETTINGS.
 
+## Remote tablet
+
+1. On the sim PC, start `native/tablet-server/start.cmd`, or `node native/tablet-server/server.js`. Leave that window open.
+2. On the tablet, open Settings > Display. Turn Serve the tablet on. The port defaults to 6767.
+3. On the iPad, open `http://` plus the sim PC address and the port, for example `http://192.168.1.20:6767`. The page shows the same 1536 x 1024 tablet screen. A tap or a wheel on that page goes back to the tablet.
+4. The iPad and the sim PC must be on the same network. Allow the port through the PC firewall if the page does not open.
+5. Turn Serve the tablet off when the iPad should not see the screen. The choice and the port are kept with the other tablet settings.
+
 ## Web CDU
 
 1. Start the browser CDU program and leave it listening. The aircraft default is `127.0.0.1` port `8088`.
