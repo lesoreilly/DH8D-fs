@@ -533,9 +533,8 @@ void draw_checklist() {
     const bool on = can && g_on[g_sec][i];
     const bool focus = can && !g_on_end && i == g_focus;
     if (it.kind == K_NOTE) {
-      rrect(ix + 16, y, iw - 56, row_h - 6, 6, p.card2);
-      rframe(ix + 16, y, iw - 56, row_h - 6, 6, p.line, 2);
-      text(ix + 28, y + 28, it.a, 18, p.mid, L, true);
+      rrect(ix + 16, y, iw - 56, row_h - 6, 6, p.accent);
+      text(ix + 28, y + 28, it.a, 18, p.accent_txt, L, true);
     } else {
       if (on || focus) rrect(ix + 16, y, iw - 56, row_h - 6, 6, p.card2);
       if (focus) rframe(ix + 16, y, iw - 56, row_h - 6, 6, p.accent, 2);
