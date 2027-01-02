@@ -130,7 +130,7 @@ Home flight simulation only. Not for real-world flying.
 
 ## Hide the tablet
 
-1. Click the round ball where the mount arm meets the side panel. The tablet hides. The arm stays.
+1. Click the round ball where the mount arm meets the side panel. The tablet body, screen, and rim hide. The arm stays.
 2. Click that same ball again to show the tablet.
 3. This is the same kind of click as the column base that hides and shows a control wheel.
 

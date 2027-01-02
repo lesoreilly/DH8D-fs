@@ -28334,6 +28334,51 @@ DIM</TooltipID></IMDefault></IMTooltipsInstances>
 				<VISIBILITY_CODE>(L:DH8D_EFB_HIDDEN, number) 0 ==</VISIBILITY_CODE>
 			</UseTemplate>
 		</Component>
+		<Component ID="VIS_EFB_BODY_L1" Node="IL1_DH8D_I_EFB_BODY">
+			<UseTemplate Name="ASOBO_GT_Visibility_Code">
+				<VISIBILITY_CODE>(L:DH8D_EFB_HIDDEN, number) 0 ==</VISIBILITY_CODE>
+			</UseTemplate>
+		</Component>
+		<Component ID="VIS_EFB_BEZEL_L1" Node="IL1_DH8D_I_EFB_BEZEL">
+			<UseTemplate Name="ASOBO_GT_Visibility_Code">
+				<VISIBILITY_CODE>(L:DH8D_EFB_HIDDEN, number) 0 ==</VISIBILITY_CODE>
+			</UseTemplate>
+		</Component>
+		<Component ID="VIS_EFB_BODY_L2" Node="IL2_DH8D_I_EFB_BODY">
+			<UseTemplate Name="ASOBO_GT_Visibility_Code">
+				<VISIBILITY_CODE>(L:DH8D_EFB_HIDDEN, number) 0 ==</VISIBILITY_CODE>
+			</UseTemplate>
+		</Component>
+		<Component ID="VIS_EFB_BEZEL_L2" Node="IL2_DH8D_I_EFB_BEZEL">
+			<UseTemplate Name="ASOBO_GT_Visibility_Code">
+				<VISIBILITY_CODE>(L:DH8D_EFB_HIDDEN, number) 0 ==</VISIBILITY_CODE>
+			</UseTemplate>
+		</Component>
+		<Component ID="VIS_EFB_BODY_L3" Node="IL3_DH8D_I_EFB_BODY">
+			<UseTemplate Name="ASOBO_GT_Visibility_Code">
+				<VISIBILITY_CODE>(L:DH8D_EFB_HIDDEN, number) 0 ==</VISIBILITY_CODE>
+			</UseTemplate>
+		</Component>
+		<Component ID="VIS_EFB_BEZEL_L3" Node="IL3_DH8D_I_EFB_BEZEL">
+			<UseTemplate Name="ASOBO_GT_Visibility_Code">
+				<VISIBILITY_CODE>(L:DH8D_EFB_HIDDEN, number) 0 ==</VISIBILITY_CODE>
+			</UseTemplate>
+		</Component>
+		<Component ID="VIS_EFB_BODY_L4" Node="IL4_DH8D_I_EFB_BODY">
+			<UseTemplate Name="ASOBO_GT_Visibility_Code">
+				<VISIBILITY_CODE>(L:DH8D_EFB_HIDDEN, number) 0 ==</VISIBILITY_CODE>
+			</UseTemplate>
+		</Component>
+		<Component ID="VIS_EFB_BEZEL_L4" Node="IL4_DH8D_I_EFB_BEZEL">
+			<UseTemplate Name="ASOBO_GT_Visibility_Code">
+				<VISIBILITY_CODE>(L:DH8D_EFB_HIDDEN, number) 0 ==</VISIBILITY_CODE>
+			</UseTemplate>
+		</Component>
+		<Component ID="VIS_EFB_BODY_L5" Node="IL5_DH8D_I_EFB_BODY">
+			<UseTemplate Name="ASOBO_GT_Visibility_Code">
+				<VISIBILITY_CODE>(L:DH8D_EFB_HIDDEN, number) 0 ==</VISIBILITY_CODE>
+			</UseTemplate>
+		</Component>
 		<Component ID="VIS_YOKE_L_PITCH" Node="YOKE_L_PITCH">
 			<UseTemplate Name="ASOBO_GT_Visibility_Code">
 				<VISIBILITY_CODE>(L:XMLVAR_YokeHidden1, number) 0 ==</VISIBILITY_CODE>

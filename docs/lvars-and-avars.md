@@ -1783,7 +1783,7 @@ Each row names the variable, the aircraft system it belongs to, and what the val
 | `L:DH8D_ED_MSG` | Maintenance | Update the engine-display message bitmask. The OSG test sets bit 28 and result bits 29 and 30. |
 | `L:DH8D_ED_REV` | Maintenance | On while the engine display is in reverse video. |
 | `L:DH8D_ED_SYSPG` | Maintenance | The engine-display system page: -1 none, otherwise 0 through 3. |
-| `L:DH8D_EFB_HIDDEN` | EFB | 1 hides the cockpit tablet. 0 shows it. The side-panel mount pivot click toggles this, the same way the column-base click toggles a hidden yoke. |
+| `L:DH8D_EFB_HIDDEN` | EFB | 1 hides the cockpit tablet body, screen, and rim. 0 shows them. The side-panel mount pivot click toggles this, the same way the column-base click toggles a hidden yoke. |
 | `L:DH8D_EFB_PAGE` | EFB | The current EFB page index. |
 | `L:DH8D_EFB_PRESENT` | EFB | 1 when the EFB is present. |
 | `L:DH8D_EFB_PUSH` | EFB | Toggles pushback: a value above 0.5 means the aircraft tug is attached. |
