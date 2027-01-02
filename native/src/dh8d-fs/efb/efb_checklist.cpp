@@ -414,6 +414,9 @@ static void enter_section(int s) {
   g_sec = s; g_scroll = 0; g_on_end = false; g_focus_sec = s;
   g_focus = -1;
 }
+static void mark_section_complete(const Sec &s) {
+  for (int i = 0; i < s.n; i++) if (tickable(s, i)) g_on[g_sec][i] = 1;
+}
 static bool name_eq(const char *a, const char *b) {
   while (*a && *b) {
     if (std::tolower((unsigned char)*a) != std::tolower((unsigned char)*b)) return false;
@@ -558,6 +561,7 @@ void draw_checklist() {
     if (end_i >= first && end_i < first + vis + 1) {
       const float y = iy + 56 + (end_i - first) * row_h;
       if (y + 40 < iy + ih - 68 && button_t(ix + iw - 236, y + 4, 160, 36, "Next", "clnextend", B_ACCENT, g_sec + 1 < b.ns, 16)) {
+        mark_section_complete(sec);
         enter_section(g_sec + 1);
         g_focus = first_focus(b.sec[g_sec]);
       }
