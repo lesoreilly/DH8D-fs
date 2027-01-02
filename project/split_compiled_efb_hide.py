@@ -12,14 +12,16 @@ such as EFB_SCREEN are children of DH8D_interior and keep local vertices.
 Copying a static slice onto a child of DH8D_interior applies that root
 translation a second time and parks the tablet off the mount.
 
-This script bakes the tablet body, rim, and arm into their own meshes,
-converts those vertices back into DH8D_interior local space, and parents the
-nodes the same way the screen is parented. The compiled EFB_MOUNT node has
-no mesh of its own, so the arm is placed on EFB_ARM. A mesh added onto the
-empty compiled mount node does not draw, and the tablet is left floating.
-It also writes DH8D_EFB_POSE_anim so the shown key restores every tablet
-node, including EFB_SCREEN, to the rest pose it had before the hide. The
-screen stays on the tablet. The model XML hides it with the body, rim, and arm.
+This script moves the tablet body, rim, and arm onto named nodes and
+converts those vertices back into DH8D_interior local space. The moved
+meshes keep the compiled interleaved vertex buffer, byteStride 36, and the
+compiled index buffer. A local-space bake that writes each attribute into
+its own buffer with no byteStride leaves the nodes in the file, but the sim
+does not draw them. The compiled EFB_MOUNT node has no mesh of its own, so
+the arm is placed on EFB_ARM. The script also writes DH8D_EFB_POSE_anim so
+the shown key restores every tablet node, including EFB_SCREEN, to the rest
+pose it had before the hide. The screen stays on the tablet. The model XML
+hides it with the body, rim, and arm.
 
 Usage:
   python3 project/split_compiled_efb_hide.py <compiled DH8D_interior.gltf>
@@ -27,6 +29,7 @@ Usage:
 import json
 import struct
 import sys
+from collections import Counter
 from pathlib import Path
 
 BODY_MAT = "DH8D_I_EFB_BODY"
@@ -119,105 +122,6 @@ def primitive_vertices(gltf, prim):
         return extras.get("BaseVertexIndex", 0), extras["VertexCount"]
     position = gltf["accessors"][prim["attributes"]["POSITION"]]
     return 0, position["count"]
-
-
-def bake_primitive(gltf, blob, prim, scene_space, root_translation):
-    extras = dict((prim.get("extras") or {}).get("ASOBO_primitive") or {})
-    base, vertex_count = primitive_vertices(gltf, prim)
-    indices = read_indices(gltf, blob, prim)
-    used = []
-    remap = {}
-    for index in indices:
-        source = index + base
-        if source not in remap:
-            remap[source] = len(used)
-            used.append(source)
-    if vertex_count is not None and not used:
-        raise SystemExit("tablet primitive has no indices")
-
-    attributes = {}
-    position_min = [1e9, 1e9, 1e9]
-    position_max = [-1e9, -1e9, -1e9]
-    for name, accessor_index in prim["attributes"].items():
-        accessor = gltf["accessors"][accessor_index]
-        packed = bytearray()
-        for source in used:
-            raw = bytearray(read_vertex_bytes(gltf, blob, accessor, source))
-            if name == "POSITION" and scene_space:
-                x, y, z = struct.unpack_from("<fff", raw, 0)
-                x -= root_translation[0]
-                y -= root_translation[1]
-                z -= root_translation[2]
-                struct.pack_into("<fff", raw, 0, x, y, z)
-            if name == "POSITION":
-                x, y, z = struct.unpack_from("<fff", raw, 0)
-                position_min[0] = min(position_min[0], x)
-                position_min[1] = min(position_min[1], y)
-                position_min[2] = min(position_min[2], z)
-                position_max[0] = max(position_max[0], x)
-                position_max[1] = max(position_max[1], y)
-                position_max[2] = max(position_max[2], z)
-            packed.extend(raw)
-        view = append_view(gltf, blob, packed)
-        component = accessor["componentType"]
-        count = TYPE_COUNT[accessor["type"]]
-        baked = {
-            "bufferView": view,
-            "componentType": component,
-            "count": len(used),
-            "type": accessor["type"],
-        }
-        if accessor.get("normalized"):
-            baked["normalized"] = True
-        if name == "POSITION":
-            baked["min"] = position_min
-            baked["max"] = position_max
-        gltf["accessors"].append(baked)
-        attributes[name] = len(gltf["accessors"]) - 1
-
-    index_bytes = bytearray()
-    wide = len(used) > 65535
-    for index in indices:
-        source = index + base
-        local = remap[source]
-        index_bytes.extend(struct.pack("<I" if wide else "<H", local))
-    index_view = append_view(gltf, blob, index_bytes)
-    gltf["accessors"].append({
-        "bufferView": index_view,
-        "componentType": 5125 if wide else 5123,
-        "count": len(indices),
-        "type": "SCALAR",
-    })
-    baked_extras = {
-        "PrimitiveCount": len(indices) // 3,
-        "VertexCount": len(used),
-        "VertexType": extras.get("VertexType", "VTX"),
-        "VertexVersion": extras.get("VertexVersion", 2),
-        "BaseVertexIndex": 0,
-        "StartIndex": 0,
-    }
-    if "UVLength" in extras:
-        baked_extras["UVLength"] = extras["UVLength"]
-    if "UV2Length" in extras:
-        baked_extras["UV2Length"] = extras["UV2Length"]
-    baked = {
-        "attributes": attributes,
-        "indices": len(gltf["accessors"]) - 1,
-        "material": prim["material"],
-        "mode": prim.get("mode", 4),
-        "extras": {"ASOBO_primitive": baked_extras},
-    }
-    return baked
-
-
-def mesh_needs_bake(gltf, prim):
-    extras = (prim.get("extras") or {}).get("ASOBO_primitive") or {}
-    position = gltf["accessors"][prim["attributes"]["POSITION"]]
-    if "VertexCount" in extras and position["count"] != extras["VertexCount"]:
-        return True
-    if extras.get("BaseVertexIndex", 0) or extras.get("StartIndex", 0):
-        return True
-    return False
 
 
 def position_bounds(gltf, blob, prim):
@@ -429,13 +333,275 @@ def ensure_pose_target(gltf, blob, name):
     print(f"added {name} to {ANIM_NAME}")
 
 
-def arm_primitives(gltf):
+def uses_compiled_layout(gltf, prim):
+    accessor = gltf["accessors"][prim["attributes"]["POSITION"]]
+    view = gltf["bufferViews"][accessor["bufferView"]]
+    return view.get("name") == "BufferViewVertexND" and view.get("byteStride") == 36
+
+
+def position_accessor(gltf, prim):
+    return gltf["accessors"][prim["attributes"]["POSITION"]]
+
+
+def read_position(gltf, blob, accessor, vertex):
+    raw = read_vertex_bytes(gltf, blob, accessor, vertex)
+    return struct.unpack_from("<fff", raw, 0)
+
+
+def write_position(gltf, blob, accessor, vertex, xyz):
+    view = gltf["bufferViews"][accessor["bufferView"]]
+    stride = view.get("byteStride") or 12
+    offset = (view.get("byteOffset") or 0) + (accessor.get("byteOffset") or 0) + vertex * stride
+    struct.pack_into("<fff", blob, offset, xyz[0], xyz[1], xyz[2])
+
+
+def refresh_position_bounds(gltf, blob, accessor):
+    xs, ys, zs = [], [], []
+    for vertex in range(accessor["count"]):
+        x, y, z = read_position(gltf, blob, accessor, vertex)
+        xs.append(x)
+        ys.append(y)
+        zs.append(z)
+    accessor["min"] = [min(xs), min(ys), min(zs)]
+    accessor["max"] = [max(xs), max(ys), max(zs)]
+
+
+def primitive_is_scene_space(gltf, blob, prim, root_translation):
+    _minimum, maximum = position_bounds(gltf, blob, prim)
+    screen = node_index(gltf, "EFB_SCREEN")
+    if screen is not None and "mesh" in gltf["nodes"][screen]:
+        screen_prim = gltf["meshes"][gltf["nodes"][screen]["mesh"]]["primitives"][0]
+        _smin, smax = position_bounds(gltf, blob, screen_prim)
+        if material_name(gltf, prim) in ARM_MATS:
+            # The arm tube ends short of the screen. Its local z stays
+            # within 0.15 m of the screen. Scene-space z is lower by the
+            # root translation as well, so it falls past that gap.
+            return maximum[2] < smax[2] - 0.15
+        if maximum[2] < smax[2] - 0.03:
+            return True
+        if maximum[2] > smax[2] - 0.01:
+            return False
+    if material_name(gltf, prim) in ARM_MATS:
+        return maximum[2] < 12.51
+    return abs(root_translation[2]) > 0.01 and maximum[2] < 12.64
+
+
+def localize_compiled_primitive(gltf, blob, prim, root_translation, force=False):
+    if not uses_compiled_layout(gltf, prim):
+        sys.exit("tablet primitive is not on the compiled interleaved buffer")
+    if not force and not primitive_is_scene_space(gltf, blob, prim, root_translation):
+        return
+    accessor = position_accessor(gltf, prim)
+    base, count = primitive_vertices(gltf, prim)
+    for vertex in range(base, base + count):
+        x, y, z = read_position(gltf, blob, accessor, vertex)
+        write_position(gltf, blob, accessor, vertex, (
+            x - root_translation[0],
+            y - root_translation[1],
+            z - root_translation[2],
+        ))
+    refresh_position_bounds(gltf, blob, accessor)
+    print(f"localized {material_name(gltf, prim)} in the compiled vertex buffer")
+
+
+def compiled_batches(gltf):
+    batches = []
+    seen = set()
+    for node in gltf["nodes"]:
+        if "mesh" not in node:
+            continue
+        for prim in gltf["meshes"][node["mesh"]]["primitives"]:
+            if not uses_compiled_layout(gltf, prim):
+                continue
+            key = (prim["attributes"]["POSITION"], prim["indices"])
+            if key in seen:
+                continue
+            extras = (prim.get("extras") or {}).get("ASOBO_primitive") or {}
+            position = gltf["accessors"][prim["attributes"]["POSITION"]]
+            # A named screen mesh owns its vertices. A static batch shares one
+            # accessor across several primitives, so its count is larger than
+            # any one tablet slice.
+            if position["count"] == extras.get("VertexCount", position["count"]) and extras.get("BaseVertexIndex", 0) == 0:
+                if material_name(gltf, prim) not in TABLET_MATS:
+                    continue
+            seen.add(key)
+            batches.append(prim)
+    return batches
+
+
+def index_values(gltf, blob, prim):
+    accessor = gltf["accessors"][prim["indices"]]
+    view = gltf["bufferViews"][accessor["bufferView"]]
+    component = accessor["componentType"]
+    size = COMPONENT_SIZE[component]
+    fmt = {5121: "<B", 5123: "<H", 5125: "<I"}[component]
+    base = (view.get("byteOffset") or 0) + (accessor.get("byteOffset") or 0)
+    values = []
+    for i in range(accessor["count"]):
+        values.append(struct.unpack_from(fmt, blob, base + i * size)[0])
+    return values
+
+
+def window_matches(keys, vertex_count, target):
+    matches = []
+    window = Counter()
+    for index, key in enumerate(keys):
+        window[key] += 1
+        if index >= vertex_count:
+            old = keys[index - vertex_count]
+            window[old] -= 1
+            if window[old] == 0:
+                del window[old]
+        if index >= vertex_count - 1 and window == target:
+            matches.append(index - vertex_count + 1)
+    return matches
+
+
+def find_vertex_slice(gltf, blob, prim, batch, vertex_count):
+    accessor = position_accessor(gltf, batch)
+    if accessor["count"] < vertex_count:
+        return None
+    baked = Counter(attribute_signature(gltf, blob, prim, vertex) for vertex in range(vertex_count))
+    shared = [attribute_signature(gltf, blob, batch, vertex) for vertex in range(accessor["count"])]
+    matches = window_matches(shared, vertex_count, baked)
+    if len(matches) == 1:
+        return matches[0]
+    return None
+
+
+def attribute_signature(gltf, blob, prim, vertex):
+    parts = []
+    for name in sorted(prim["attributes"]):
+        if name == "POSITION":
+            continue
+        accessor = gltf["accessors"][prim["attributes"][name]]
+        parts.append(read_vertex_bytes(gltf, blob, accessor, vertex))
+    return b"".join(parts)
+
+
+def triangle_counter(indices, signatures):
+    triangles = Counter()
+    for i in range(0, len(indices), 3):
+        triangles[tuple(sorted((
+            signatures[indices[i]],
+            signatures[indices[i + 1]],
+            signatures[indices[i + 2]],
+        )))] += 1
+    return triangles
+
+
+def find_index_window(indices, vertex_count, index_count, signatures, baked_triangles):
+    if index_count <= 0 or index_count > len(indices) or index_count % 3:
+        return None
+    matches = []
+    bad = sum(1 for value in indices[:index_count] if value >= vertex_count)
+    start = 0
+    while start + index_count <= len(indices):
+        if bad == 0:
+            window = indices[start:start + index_count]
+            triangle = tuple(sorted((
+                signatures[window[0]],
+                signatures[window[1]],
+                signatures[window[2]],
+            )))
+            if baked_triangles[triangle] and triangle_counter(window, signatures) == baked_triangles:
+                matches.append(start)
+        if start + index_count < len(indices):
+            for offset in range(3):
+                if indices[start + offset] >= vertex_count:
+                    bad -= 1
+                if indices[start + index_count + offset] >= vertex_count:
+                    bad += 1
+        start += 3
+    if len(matches) == 1:
+        return matches[0]
+    return None
+
+
+def recover_baked_primitive(gltf, blob, prim, root_translation):
+    extras = (prim.get("extras") or {}).get("ASOBO_primitive") or {}
+    vertex_count = extras.get("VertexCount", gltf["accessors"][prim["attributes"]["POSITION"]]["count"])
+    primitive_count = extras.get("PrimitiveCount")
+    if primitive_count is None:
+        sys.exit(f"baked {material_name(gltf, prim)} has no PrimitiveCount")
+    recovered = []
+    baked_indices = read_indices(gltf, blob, prim)
+    for batch in compiled_batches(gltf):
+        if gltf["accessors"][batch["indices"]]["count"] < len(baked_indices):
+            continue
+        base = find_vertex_slice(gltf, blob, prim, batch, vertex_count)
+        if base is None:
+            continue
+        if any(index < 0 or index >= vertex_count for index in baked_indices):
+            continue
+        baked_signatures = [attribute_signature(gltf, blob, prim, vertex) for vertex in range(vertex_count)]
+        shared_signatures = [
+            attribute_signature(gltf, blob, batch, base + vertex)
+            for vertex in range(vertex_count)
+        ]
+        start = find_index_window(
+            index_values(gltf, blob, batch),
+            vertex_count,
+            len(baked_indices),
+            shared_signatures,
+            triangle_counter(baked_indices, baked_signatures),
+        )
+        if start is None:
+            continue
+        recovered.append((batch, base, start))
+    if len(recovered) != 1:
+        sys.exit(f"could not restore baked {material_name(gltf, prim)} to the compiled buffer")
+    batch, base, start = recovered[0]
+    restored_extras = {
+        "PrimitiveCount": primitive_count,
+        "VertexCount": vertex_count,
+        "VertexType": extras.get("VertexType", "VTX"),
+        "VertexVersion": extras.get("VertexVersion", 2),
+    }
+    if base:
+        restored_extras["BaseVertexIndex"] = base
+    if start:
+        restored_extras["StartIndex"] = start
+    if "UVLength" in extras:
+        restored_extras["UVLength"] = extras["UVLength"]
+    if "UV2Length" in extras:
+        restored_extras["UV2Length"] = extras["UV2Length"]
+    restored = {
+        "attributes": dict(batch["attributes"]),
+        "indices": batch["indices"],
+        "material": prim["material"],
+        "mode": prim.get("mode", 4),
+        "extras": {"ASOBO_primitive": restored_extras},
+    }
+    print(
+        f"restored {material_name(gltf, prim)} to the compiled interleaved buffer "
+        f"base={base} start={start}"
+    )
+    return restored
+
+
+def node_is_scene_root(gltf, node):
+    index = next(i for i, item in enumerate(gltf["nodes"]) if item is node)
+    return index in gltf["scenes"][gltf["scene"]]["nodes"]
+
+
+def prepare_tablet_primitive(gltf, blob, node, prim, root_translation):
+    recovered = not uses_compiled_layout(gltf, prim)
+    if recovered:
+        # The bake left the original compiled vertices in scene space.
+        prim = recover_baked_primitive(gltf, blob, prim, root_translation)
+    if recovered or node_is_scene_root(gltf, node) or primitive_is_scene_space(gltf, blob, prim, root_translation):
+        localize_compiled_primitive(gltf, blob, prim, root_translation, force=True)
+    return prim
+
+
+def material_primitives(gltf, materials):
     found = []
     for node in gltf["nodes"]:
         if "mesh" not in node:
             continue
         for prim in gltf["meshes"][node["mesh"]]["primitives"]:
-            if material_name(gltf, prim) in ARM_MATS:
+            if material_name(gltf, prim) in materials:
                 found.append((node, prim))
     return found
 
@@ -449,30 +615,24 @@ def clear_empty_mesh(gltf, name):
         gltf["nodes"][index].pop("mesh", None)
 
 
-def place_arm(gltf, blob, path, root, root_translation):
-    items = arm_primitives(gltf)
+def place_materials(gltf, blob, path, root, root_translation, materials, node_name, child_of_body=None):
+    items = material_primitives(gltf, materials)
     if not items:
-        print("no arm primitives to place")
-        return
-    arm_index = node_index(gltf, ARM_NODE)
-    only_on_arm = arm_index is not None and all(node.get("name") == ARM_NODE for node, _prim in items)
-    if only_on_arm and not scene_space_mesh(gltf, blob, gltf["nodes"][arm_index], root_translation):
-        needs_bake = any(mesh_needs_bake(gltf, prim) for _node, prim in items)
-        if not needs_bake:
-            print("arm already on EFB_ARM in local space")
-            return
-    baked = []
+        print(f"no {node_name} primitives to place")
+        return None
+    prepared = []
     for node, prim in items:
-        scene_space = scene_space_mesh(gltf, blob, node, root_translation)
-        if mesh_needs_bake(gltf, prim) or scene_space:
-            baked.append(bake_primitive(gltf, blob, prim, scene_space, root_translation))
-            print(f"baked {material_name(gltf, prim)} from {node.get('name')} scene_space={scene_space}")
-        else:
-            baked.append(prim)
-            print(f"moved {material_name(gltf, prim)} from {node.get('name')}")
-    strip_materials(gltf, ARM_MATS)
+        prepared.append(prepare_tablet_primitive(gltf, blob, node, prim, root_translation))
+        print(f"kept {material_name(gltf, prim)} from {node.get('name')} on the compiled buffer")
+    strip_materials(gltf, materials)
     clear_empty_mesh(gltf, "EFB_MOUNT")
-    assign_mesh(gltf, ARM_NODE, path.stem + "_EFB_ARM", baked, root)
+    return assign_mesh(
+        gltf, node_name, path.stem + "_" + node_name, prepared, root, child_of_body=child_of_body,
+    )
+
+
+def place_arm(gltf, blob, path, root, root_translation):
+    place_materials(gltf, blob, path, root, root_translation, ARM_MATS, ARM_NODE)
     mount = node_index(gltf, "EFB_MOUNT")
     shade = node_index(gltf, "SCR_EFB")
     if mount is not None and shade is not None:
@@ -494,35 +654,18 @@ def main():
     root_translation = list(gltf["nodes"][root].get("translation") or (0.0, 0.0, 0.0))
 
     groups = collect_groups(gltf)
-    body_node = node_index(gltf, "EFB_BODY")
-    already_local = False
-    if body_node is not None and "mesh" in gltf["nodes"][body_node]:
-        already_local = not scene_space_mesh(gltf, blob, gltf["nodes"][body_node], root_translation)
-        if already_local and not mesh_needs_bake(gltf, gltf["meshes"][gltf["nodes"][body_node]["mesh"]]["primitives"][0]):
-            print("tablet meshes already use local baked vertices")
+    if not groups[BODY_MAT] and not groups[RIM_MAT] and not groups["ARM"]:
+        print("no tablet primitives in this model")
+        return
 
-    if not already_local:
-        if not groups[BODY_MAT]:
-            sys.exit("compiled model has no tablet body primitive")
-        baked = {BODY_MAT: [], RIM_MAT: []}
-        for key in (BODY_MAT, RIM_MAT):
-            for node, prim in groups[key]:
-                scene_space = scene_space_mesh(gltf, blob, node, root_translation)
-                # A previous split may already have parented the node under
-                # DH8D_interior while leaving the scene-space vertices unchanged.
-                if node.get("name") in ("EFB_BODY", "DH8D_D_EFB_RIM") and not scene_space:
-                    _min, maximum = position_bounds(gltf, blob, prim)
-                    scene_space = maximum[2] < 12.64
-                baked[key].append(bake_primitive(gltf, blob, prim, scene_space, root_translation))
-                print(f"baked {material_name(gltf, prim)} from {node.get('name')} scene_space={scene_space}")
-        strip_materials(gltf, {BODY_MAT, RIM_MAT})
-        body_index = assign_mesh(gltf, "EFB_BODY", path.stem + "_EFB_BODY", baked[BODY_MAT], root)
-        if baked[RIM_MAT]:
-            assign_mesh(
-                gltf, "DH8D_D_EFB_RIM", path.stem + "_DH8D_D_EFB_RIM",
-                baked[RIM_MAT], root, child_of_body=body_index,
-            )
-
+    body_index = place_materials(
+        gltf, blob, path, root, root_translation, {BODY_MAT}, "EFB_BODY",
+    )
+    if groups[RIM_MAT]:
+        place_materials(
+            gltf, blob, path, root, root_translation, {RIM_MAT}, "DH8D_D_EFB_RIM",
+            child_of_body=body_index,
+        )
     place_arm(gltf, blob, path, root, root_translation)
     add_pose_animation(gltf, blob)
     gltf["buffers"][0]["byteLength"] = len(blob)
