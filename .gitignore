@@ -21,6 +21,8 @@ node_modules/
 *.psd
 *.pdf
 !docs/lvars-and-avars.pdf
+!docs/features-vs-12.3.pdf
+!docs/feature-manual.pdf
 *.mp4
 
 # secrets
