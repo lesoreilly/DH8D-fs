@@ -476,10 +476,10 @@ void draw_checklist() {
     char tag[40]; std::snprintf(tag, sizeof tag, "clsec:%d", s);
     if (hit(lx + 10, y, lw - 20, 36, tag)) enter_section(s);
   }
-  if (button_t(lx + 10, sec_btn_y, 130, 40, "Previous", "clprevsec", B_NORMAL, g_sec > 0, 18)) {
+  if (button_t(lx + 10, sec_btn_y, 130, 40, "Prev", "clprevsec", B_NORMAL, g_sec > 0, 18)) {
     enter_section(g_sec - 1); g_focus = first_focus(b.sec[g_sec]);
   }
-  if (button_t(lx + 148, sec_btn_y, 182, 40, "Next checklist", "clnextsec", B_NORMAL, g_sec + 1 < b.ns, 16)) {
+  if (button_t(lx + 148, sec_btn_y, 182, 40, "Next", "clnextsec", B_NORMAL, g_sec + 1 < b.ns, 18)) {
     enter_section(g_sec + 1); g_focus = first_focus(b.sec[g_sec]);
   }
 
@@ -536,7 +536,7 @@ void draw_checklist() {
     const int end_i = sec.n;
     if (end_i >= first && end_i < first + vis + 1) {
       const float y = iy + 56 + (end_i - first) * row_h;
-      if (y + 40 < iy + ih - 68 && button_t(ix + iw - 236, y + 4, 160, 36, "Next checklist", "clnextend", B_ACCENT, g_sec + 1 < b.ns, 16)) {
+      if (y + 40 < iy + ih - 68 && button_t(ix + iw - 236, y + 4, 160, 36, "Mark", "clnextend", B_ACCENT, g_sec + 1 < b.ns, 16)) {
         enter_section(g_sec + 1);
         g_focus = first_focus(b.sec[g_sec]);
       }
@@ -573,11 +573,11 @@ void draw_checklist() {
   }
   if (button_t(ix + 96, iy + ih - 60, 72, 44, "\xE2\x86\x93", "clfocusdn", B_NORMAL, !g_on_end && (next_focus(sec, g_focus) >= 0 || sec.n), 22))
     advance_focus(sec, vis, rows);
-  if (button_t(ix + 176, iy + ih - 60, 110, 44, "Next", "clnextitem", B_ACCENT, g_on_end ? g_sec + 1 < b.ns : g_focus >= 0, 20)) {
+  if (button_t(ix + 176, iy + ih - 60, 110, 44, "Mark", "clnextitem", B_ACCENT, g_on_end ? g_sec + 1 < b.ns : g_focus >= 0, 20)) {
     if (g_on_end) { enter_section(g_sec + 1); g_focus = first_focus(b.sec[g_sec]); }
     else { g_on[g_sec][g_focus] = 1; advance_focus(sec, vis, rows); }
   }
-  if (button(ix + 298, iy + ih - 60, 150, 44, "Clear ticks", B_GHOST, true, 18)) std::memset(g_on, 0, sizeof g_on);
+  if (button(ix + 298, iy + ih - 60, 150, 44, "Clear All", B_GHOST, true, 18)) std::memset(g_on, 0, sizeof g_on);
   if (sec.n) {
     char rng[48];
     const int last = first + vis < rows ? first + vis : rows;

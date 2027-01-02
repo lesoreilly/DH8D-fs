@@ -67,7 +67,7 @@ Home flight simulation only. Not for real-world flying.
 1. Open Checklist from the home shortcut, the Start tile, or the task bar.
 2. The built-in list is the Fly UK normal checklist. The app shows the provider, the credit, and the source.
 3. Tap a checklist item to tick it. A header or note line, such as Start Boarding, has no tick box and is drawn as a bar. The header text is green. Reference lines are read only.
-4. Previous and Next checklist, under the Sections list, change section. The up and down arrows and Next sit to the left of Clear ticks. The arrows move the focus bar between checklist items. Next checks off the focused item and moves on. A long section has a scroll bar. After the last item, Next checklist on the complete line opens the next section. Clear ticks starts the list again. The count at the top right is ticked checklist items over checklist items. Header lines are not counted.
+4. Prev and Next, under the Sections list, change section. The up and down arrows and Mark sit to the left of Clear All. The arrows move the focus bar between checklist items. Mark checks off the focused item and moves on. A long section has a scroll bar. After the last item, Mark on the complete line opens the next section. Clear All starts the list again. The count at the top right is ticked checklist items over checklist items. Header lines are not counted.
 5. To use another list, put the JSON or CSV file in the work `checklists` folder, then open Settings > Accounts and tap Reload files. Choose the provider on that same Accounts page.
 6. The provider is kept for the livery you are flying.
 7. Folder paths and the file format are in [efb-checklist.md](efb-checklist.md).
