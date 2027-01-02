@@ -1,10 +1,7 @@
 #pragma once
-
-struct NVGcontext;
-struct NVGpaint;
-struct NVGscissor;
-struct NVGpath;
-struct NVGvertex;
+#include <MSFS/MSFS.h>
+#include <MSFS/MSFS_Render.h>
+#include <MSFS/Render/nanovg.h>
 
 namespace dh8d {
 namespace efb {

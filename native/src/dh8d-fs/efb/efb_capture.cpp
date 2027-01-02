@@ -4,7 +4,6 @@
 #include "../../gfx/gfx.h"
 #include "../../sys/misc/work_file.h"
 #include "../../core/core_int.h"
-#include <MSFS/Render/nanovg.h>
 #include <cmath>
 #include <cstdio>
 #include <cstring>
