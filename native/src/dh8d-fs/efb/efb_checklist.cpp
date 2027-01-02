@@ -30,6 +30,8 @@ static bool g_ready = false, g_scan = false;
 static char g_liv[32] = "";
 static int g_cur = 0, g_sec = 0;
 static float g_scroll = 0;
+static int g_focus = -1, g_focus_sec = -1;
+static bool g_on_end = false;
 static unsigned char g_on[kSecN][kItemN];
 static char g_status[120] = "";
 
@@ -347,14 +349,14 @@ static void apply_saved() {
     i = 0;
     if (want[0]) std::snprintf(g_status, sizeof g_status, "Saved provider %s is not in the folder. Using Fly UK.", want);
   }
-  if (i != g_cur) { g_cur = i; g_sec = 0; g_scroll = 0; std::memset(g_on, 0, sizeof g_on); }
+  if (i != g_cur) { g_cur = i; g_sec = 0; g_scroll = 0; g_focus = -1; g_focus_sec = -1; g_on_end = false; std::memset(g_on, 0, sizeof g_on); }
   else g_cur = i;
 }
 
 int checklist_provider_cur() { return g_cur; }
 void checklist_provider_choose(int i) {
   if (i < 0 || i >= checklist_provider_n()) return;
-  g_cur = i; g_sec = 0; g_scroll = 0; std::memset(g_on, 0, sizeof g_on);
+  g_cur = i; g_sec = 0; g_scroll = 0; g_focus = -1; g_focus_sec = -1; g_on_end = false; std::memset(g_on, 0, sizeof g_on);
   store_provider(checklist_provider_name(i));
 }
 
@@ -392,6 +394,50 @@ static void progress(const Book &b, int &done, int &all) {
   for (int s = 0; s < b.ns; s++) for (int i = 0; i < b.sec[s].n; i++) if (tickable(b.sec[s], i)) { all++; if (g_on[s][i]) done++; }
 }
 
+static int first_focus(const Sec &s) {
+  for (int i = 0; i < s.n; i++) if (tickable(s, i)) return i;
+  return -1;
+}
+static int next_focus(const Sec &s, int from) {
+  for (int i = from + 1; i < s.n; i++) if (tickable(s, i)) return i;
+  return -1;
+}
+static int prev_focus(const Sec &s, int from) {
+  for (int i = from - 1; i >= 0; i--) if (tickable(s, i)) return i;
+  return -1;
+}
+static int last_focus(const Sec &s) {
+  for (int i = s.n - 1; i >= 0; i--) if (tickable(s, i)) return i;
+  return -1;
+}
+static void enter_section(int s) {
+  g_sec = s; g_scroll = 0; g_on_end = false; g_focus_sec = s;
+  g_focus = -1;
+}
+static void keep_focus_visible(int row, int vis, int maxs) {
+  if (row < 0) return;
+  if (row < (int)g_scroll) g_scroll = (float)row;
+  if (row >= (int)g_scroll + vis) g_scroll = (float)(row - vis + 1);
+  g_scroll = clamp(g_scroll, 0, (float)maxs);
+}
+static void advance_focus(const Sec &s, int vis, int rows) {
+  const int maxs = rows > vis ? rows - vis : 0;
+  if (g_on_end) return;
+  const int left = g_focus;
+  const int nf = next_focus(s, g_focus);
+  if (nf < 0) {
+    g_on_end = true;
+    if (left >= (int)g_scroll + vis - 1) g_scroll = (float)left;
+    g_scroll = clamp(g_scroll, 0, (float)maxs);
+    keep_focus_visible(s.n, vis, maxs);
+    return;
+  }
+  g_focus = nf;
+  if (left >= (int)g_scroll + vis - 1) g_scroll = (float)left;
+  g_scroll = clamp(g_scroll, 0, (float)maxs);
+  keep_focus_visible(nf, vis, maxs);
+}
+
 void draw_checklist() {
   checklist_update();
   const Pal &p = P();
@@ -427,31 +473,43 @@ void draw_checklist() {
     unclip();
     if (sa) text(lx + lw - 18, y + 24, c, 15, sd == sa ? p.ok : p.sub, R);
     char tag[40]; std::snprintf(tag, sizeof tag, "clsec:%d", s);
-    if (hit(lx + 10, y, lw - 20, 36, tag)) { g_sec = s; g_scroll = 0; }
+    if (hit(lx + 10, y, lw - 20, 36, tag)) enter_section(s);
   }
 
   const float ix = 400, iy = 160, iw = 1096, ih = 748;
   card(ix, iy, iw, ih, b.ns ? b.sec[g_sec].name : "Checklist");
   const Sec &sec = b.sec[g_sec];
+  if (g_focus_sec != g_sec) enter_section(g_sec);
+  if (!g_on_end && (g_focus < 0 || g_focus >= sec.n || !tickable(sec, g_focus))) g_focus = first_focus(sec);
   const float row_h = 52;
   const int vis = (int)((ih - 120) / row_h);
-  const int maxs = sec.n > vis ? sec.n - vis : 0;
+  const int rows = sec.n ? sec.n + 1 : 0;
+  const int maxs = rows > vis ? rows - vis : 0;
   const int wh = wheel(ix, iy, iw, ih);
   if (wh) g_scroll = clamp(g_scroll - wh, 0, (float)maxs);
   if (g_scroll > maxs) g_scroll = (float)maxs;
-  clip(ix + 8, iy + 48, iw - 16, ih - 120);
+  const float bar_x = ix + iw - 28, bar_y = iy + 52, bar_h = ih - 128;
+  clip(ix + 8, iy + 48, iw - 40, ih - 120);
   const int first = (int)g_scroll;
-  for (int i = first; i < sec.n && i < first + vis + 1; i++) {
+  for (int i = first; i < rows && i < first + vis + 1; i++) {
     const float y = iy + 56 + (i - first) * row_h;
+    if (i == sec.n) {
+      rrect(ix + 16, y, iw - 56, row_h - 6, 6, g_on_end ? p.card2 : p.card);
+      rframe(ix + 16, y, iw - 56, row_h - 6, 6, g_on_end ? p.accent : p.line, 2);
+      text(ix + 28, y + 28, "checklist complete - Advance to next checklist", 18, p.text, L, true);
+      continue;
+    }
     const Item &it = sec.it[i];
     const bool can = it.kind == K_ITEM;
     const bool on = can && g_on[g_sec][i];
+    const bool focus = can && !g_on_end && i == g_focus;
     if (it.kind == K_NOTE) {
-      rrect(ix + 16, y, iw - 32, row_h - 6, 6, p.card2);
-      rframe(ix + 16, y, iw - 32, row_h - 6, 6, p.line, 2);
+      rrect(ix + 16, y, iw - 56, row_h - 6, 6, p.card2);
+      rframe(ix + 16, y, iw - 56, row_h - 6, 6, p.line, 2);
       text(ix + 28, y + 28, it.a, 18, p.mid, L, true);
     } else {
-      if (on) rrect(ix + 16, y, iw - 32, row_h - 6, 6, p.card2);
+      if (on || focus) rrect(ix + 16, y, iw - 56, row_h - 6, 6, p.card2);
+      if (focus) rframe(ix + 16, y, iw - 56, row_h - 6, 6, p.accent, 2);
       if (can) {
         rrect(ix + 28, y + 12, 24, 24, 4, on ? p.ok : p.card);
         rframe(ix + 28, y + 12, 24, 24, 4, on ? p.ok : p.line, 2);
@@ -459,26 +517,72 @@ void draw_checklist() {
       }
       const Col ink = it.kind == K_REF ? p.sub : p.text;
       text(ix + (can ? 66 : 28), y + 28, it.a, it.kind == K_ITEM ? 20 : 18, ink, L, false);
-      if (it.b[0]) text(ix + iw - 28, y + 28, it.b, 20, on ? p.ok : p.accent, R, true);
+      if (it.b[0]) text(ix + iw - 64, y + 28, it.b, 20, on ? p.ok : p.accent, R, true);
       if (can) {
         char tag[40]; std::snprintf(tag, sizeof tag, "clitem:%d:%d", g_sec, i);
-        if (hit(ix + 16, y, iw - 32, row_h - 6, tag)) g_on[g_sec][i] = on ? 0 : 1;
+        if (hit(ix + 16, y, iw - 56, row_h - 6, tag)) { g_focus = i; g_on_end = false; g_on[g_sec][i] = on ? 0 : 1; }
       }
     }
   }
   unclip();
-
-  if (button(ix + 16, iy + ih - 60, 160, 44, "Previous", B_NORMAL, g_sec > 0, 20)) { g_sec--; g_scroll = 0; }
-  if (button(ix + 188, iy + ih - 60, 160, 44, "Next", B_ACCENT, g_sec + 1 < b.ns, 20)) { g_sec++; g_scroll = 0; }
-  if (button(ix + 360, iy + ih - 60, 180, 44, "Clear ticks", B_GHOST, true, 20)) std::memset(g_on, 0, sizeof g_on);
-  if (button(ix + 552, iy + ih - 60, 100, 44, "Up", B_NORMAL, g_scroll > 0, 20)) g_scroll = clamp(g_scroll - vis, 0, (float)maxs);
-  if (button(ix + 664, iy + ih - 60, 120, 44, "Down", B_NORMAL, g_scroll < maxs, 20)) g_scroll = clamp(g_scroll + vis, 0, (float)maxs);
   if (sec.n) {
-    char rng[32];
-    const int last = first + vis < sec.n ? first + vis : sec.n;
-    std::snprintf(rng, sizeof rng, "%d-%d / %d", first + 1, last, sec.n);
-    text(ix + iw - 16, iy + ih - 32, rng, 16, p.sub, R);
-  } else text(ix + iw - 16, iy + ih - 32, g_status, 15, p.sub, R);
+    const int end_i = sec.n;
+    if (end_i >= first && end_i < first + vis + 1) {
+      const float y = iy + 56 + (end_i - first) * row_h;
+      if (y + 40 < iy + ih - 68 && button_t(ix + iw - 196, y + 4, 120, 36, "Next", "clnextend", B_ACCENT, g_sec + 1 < b.ns, 18)) {
+        enter_section(g_sec + 1);
+        g_focus = first_focus(b.sec[g_sec]);
+      }
+    }
+  }
+
+  if (maxs > 0) {
+    rrect(bar_x, bar_y, 12, bar_h, 6, p.line);
+    const float th = fmaxf(36, bar_h * (float)vis / (float)rows);
+    const float ty = bar_y + (bar_h - th) * (g_scroll / (float)maxs);
+    rrect(bar_x, ty, 12, th, 6, p.sub);
+    static int drag = 0;
+    static float drag_y = 0, drag_s = 0;
+    float ox, oy, sc; view_get(ox, oy, sc);
+    if (drag) {
+      if (!INP.held) drag = 0;
+      else {
+        const float hy = (INP.hy - oy) / (sc > 0 ? sc : 1);
+        g_scroll = clamp(drag_s + (hy - drag_y) * (float)maxs / fmaxf(1, bar_h - th), 0, (float)maxs);
+      }
+    }
+    if (hit(bar_x - 8, bar_y, 28, bar_h, "clscroll")) {
+      const float py = (INP.ty - oy) / (sc > 0 ? sc : 1);
+      if (py < ty) g_scroll = clamp(g_scroll - vis, 0, (float)maxs);
+      else if (py > ty + th) g_scroll = clamp(g_scroll + vis, 0, (float)maxs);
+      else { drag = 1; drag_y = py; drag_s = g_scroll; }
+    }
+  }
+
+  if (button_t(ix + 16, iy + ih - 60, 140, 44, "Previous", "clprevsec", B_NORMAL, g_sec > 0, 20)) {
+    enter_section(g_sec - 1); g_focus = first_focus(b.sec[g_sec]);
+  }
+  if (button_t(ix + 164, iy + ih - 60, 120, 44, "Next", "clnextsec", B_NORMAL, g_sec + 1 < b.ns, 20)) {
+    enter_section(g_sec + 1); g_focus = first_focus(b.sec[g_sec]);
+  }
+  if (button(ix + 292, iy + ih - 60, 150, 44, "Clear ticks", B_GHOST, true, 18)) std::memset(g_on, 0, sizeof g_on);
+  if (button_t(ix + 450, iy + ih - 60, 80, 44, "Up", "clfocusup", B_NORMAL, g_on_end || prev_focus(sec, g_focus) >= 0, 20)) {
+    if (g_on_end) { g_on_end = false; g_focus = last_focus(sec); }
+    else g_focus = prev_focus(sec, g_focus);
+    keep_focus_visible(g_focus, vis, maxs);
+  }
+  if (button_t(ix + 538, iy + ih - 60, 92, 44, "Down", "clfocusdn", B_NORMAL, !g_on_end && (next_focus(sec, g_focus) >= 0 || sec.n), 20))
+    advance_focus(sec, vis, rows);
+  if (button_t(ix + 638, iy + ih - 60, 110, 44, "Next", "clnextitem", B_ACCENT, g_on_end ? g_sec + 1 < b.ns : g_focus >= 0, 20)) {
+    if (g_on_end) { enter_section(g_sec + 1); g_focus = first_focus(b.sec[g_sec]); }
+    else { g_on[g_sec][g_focus] = 1; advance_focus(sec, vis, rows); }
+  }
+  if (sec.n) {
+    char rng[48];
+    const int last = first + vis < rows ? first + vis : rows;
+    std::snprintf(rng, sizeof rng, "%d-%d / %d", first + 1, last, rows);
+    text(ix + iw - 36, iy + ih - 32, rng, 16, p.sub, R);
+  } else text(ix + iw - 36, iy + ih - 32, g_status, 15, p.sub, R);
 
   const char *cred = b.credit[0] ? b.credit : b.provider;
   std::snprintf(msg, sizeof msg, "Checklist by %s", cred);
