@@ -250,6 +250,13 @@ static void cancel_chart_load() {
   drop_pages();
 }
 
+static void leave_chart_view() {
+  cancel_chart_load();
+  g_full = false;
+  g_st = g_index ? ST_LIST : ST_IDLE;
+  set_status(g_loaded[0] ? g_loaded : "Enter an airport ICAO.");
+}
+
 static void reset_view() { g_zoom = 1; g_panx = g_pany = 0; g_drag = false; }
 static void request_image();
 
@@ -976,7 +983,9 @@ void draw_charts() {
       if (g_pages) { select_mode_view(); request_image(); }
     }
   }
-  if (button(1056, 78, 108, 52, g_full ? "List" : "Full", g_full ? B_ON : B_NORMAL, g_full || g_img > 0, 22)) g_full = !g_full;
+  const bool chart_view = g_full || g_pages != nullptr || g_st == ST_PAGES || g_st == ST_IMAGE;
+  if (button(936, 78, 108, 52, "List", B_NORMAL, chart_view, 22)) leave_chart_view();
+  if (button(1056, 78, 108, 52, "Full", g_full ? B_ON : B_NORMAL, !g_full && g_img > 0, 22)) g_full = true;
 
   const float lx = 40, ly = 144, lw = 500, lh = 836;
   const float vx = g_full ? 24.f : 560.f, vy = 144.f;
@@ -1123,12 +1132,6 @@ void draw_charts() {
   }
 
   const int np = g_pages && sane_count(g_pages->numPages, CAP_PAGES) ? g_pages->numPages : 0;
-  if (button(vx + 16, vy + 16, 120, 40, "Back", B_NORMAL, g_pages != nullptr || g_st == ST_PAGES || g_st == ST_IMAGE, 20)) {
-    cancel_chart_load();
-    g_full = false;
-    g_st = g_index ? ST_LIST : ST_IDLE;
-    set_status(g_loaded[0] ? g_loaded : "Enter an airport ICAO.");
-  }
   if (button(vx + 148, vy + vh - 52, 70, 40, "-", B_NORMAL, g_img > 0, 24)) { g_zoom /= 1.2f; if (g_zoom < 0.5f) g_zoom = 0.5f; }
   if (button(vx + 226, vy + vh - 52, 70, 40, "+", B_NORMAL, g_img > 0, 24)) { g_zoom *= 1.2f; if (g_zoom > 8.f) g_zoom = 8.f; }
   if (button(vx + 304, vy + vh - 52, 90, 40, "Fit", B_NORMAL, g_img > 0, 20)) reset_view();
@@ -1146,8 +1149,8 @@ void draw_charts() {
     }
   }
   if (g_chart_name[0]) {
-    clip(vx + 150, vy + 16, vw - 170, 40);
-    text(vx + 150, vy + 44, g_chart_name, 22, p.text, L, true);
+    clip(vx + 16, vy + 16, vw - 32, 40);
+    text(vx + 16, vy + 44, g_chart_name, 22, p.text, L, true);
     unclip();
   }
 #endif

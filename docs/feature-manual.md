@@ -51,7 +51,7 @@ Home flight simulation only. Not for real-world flying.
 3. Flight Planner MSFS 2024 uses the imported planner route. Flight Planner SimBrief uses the loaded SimBrief OFP. If that airport is missing, Charts says so and leaves the airport field as it was.
 4. If the airport field is empty and a SimBrief OFP is loaded, Charts fills the origin, or the destination when the origin is empty.
 5. Tap a category, or All. Tap a chart in the list. Scroll the list with Up, Down, the scrollbar, a drag, or the wheel.
-6. Use Day or Night, Full or List, Back, `<` and `>`, and Next view when the chart has more than one image. Hold and drag to pan. Use the wheel or `-` and `+` to zoom. Fit resets the view.
+6. Use Day or Night, Full, List, `<` and `>`, and Next view when the chart has more than one image. List returns to the chart list. Hold and drag to pan. Use the wheel or `-` and `+` to zoom. Fit resets the view.
 7. Day or Night is kept for the next flight.
 8. On MSFS 2020, Charts stays hidden.
 

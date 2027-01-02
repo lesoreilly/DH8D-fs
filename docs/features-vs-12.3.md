@@ -37,7 +37,7 @@ The saved Flight Planner default is still SimBrief, so a tablet that has never c
 - On MSFS 2020 Charts stays hidden and that same message remains.
 - The pilot searches an airport ICAO. Origin and Destination sit beside Search and use the loaded route: the imported planner route when Flight Planner is MSFS 2024, or the SimBrief OFP when Flight Planner is SimBrief.
 - If the airport field is empty and a SimBrief OFP is loaded, Charts fills the origin, or the destination when the origin is empty, and searches that airport.
-- Category buttons wrap onto further rows. The chart list scrolls. The viewer has Day and Night, Full and List, Back, page steps, Next view when a chart has more than one image, pan, zoom, and Fit. Day or Night is saved.
+- Category buttons wrap onto further rows. The chart list scrolls. The viewer has Day and Night, Full, List, page steps, Next view when a chart has more than one image, pan, zoom, and Fit. List returns to the chart list. Day or Night is saved.
 - Settings > Accounts > Sources lists Charts source as LIDO, the simulator Charts API. On MSFS 2020 that choice is greyed.
 - Chart images stay in memory.
 
