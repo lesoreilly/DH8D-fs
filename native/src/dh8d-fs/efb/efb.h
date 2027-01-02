@@ -17,7 +17,7 @@ constexpr float SW = 1536, SH = 1024;                    // screen in px
 enum { O_EFB = 686 };                                    // system order (after bridge 680, before the CWP 690)
 
 enum Page { P_HOME, P_SB, P_OFP, P_LOAD, P_PERF, P_GROUND, P_STATES, P_FAIL, P_SET, P_SYS, P_CALC, P_KNEE, P_CHARTS,
-            P_THR, P_COUNT };
+            P_THR, P_CLIST, P_COUNT };
 // Settings navigation pages (efb_settings.cpp SET_NAV, 1-based): opened directly by the Throttle calibration app
 enum { SET_TAB_SOUND = 3, SET_TAB_UNITS = 5, SET_TAB_CONTROLS = 6, SET_TAB_ABOUT = 9 };
 extern int PAGE;                                         // page of the focused window, P_HOME = the desktop
@@ -43,7 +43,8 @@ const char *app_disabled(int page);
 enum Gl { G_SB, G_OFP, G_LOAD, G_PERF, G_GROUND, G_STATE, G_FAIL, G_SET, G_SYS, G_CALC, G_KNEE, G_CHARTS, G_TABLET,
           G_SEARCH, G_TASK, G_SUN, G_BATT, G_BELL, G_CLOSE, G_MAX, G_RESTORE, G_MIN, G_POWER, G_USER, G_MOON, G_RESTART,
           G_CHEV_R, G_CHECK, G_INFO, G_WARN, G_SHORTCUT, G_PLUG,
-          G_THR, G_IMAGE, G_VOLUME, G_MUTE, G_SEND, G_ROTATE, G_PLANE, G_TUG, G_CHEV_D, G_CHEV_U, G_MINUS, G_PLUS };
+          G_THR, G_IMAGE, G_VOLUME, G_MUTE, G_SEND, G_ROTATE, G_PLANE, G_TUG, G_CHEV_D, G_CHEV_U, G_MINUS, G_PLUS,
+          G_CLIST };
 #ifdef DH8D_EFB_SMOKE
 void shell_dump();
 void smoke_reply(bool ok, const char *body, unsigned len, int http);   // a SimBrief answer (efb_simbrief.cpp)
@@ -105,6 +106,7 @@ struct Settings {
   int charts_night = 0;    // Charts view: 0 Day (default), 1 Night. Saved as charts_night.
   int sb_hide = 0;         // Accounts: 1 masks the SimBrief ID on the tablet. Saved as sb_hide.
   int fp_src = 1;          // Flight Planner: 0 Sim, 1 SimBrief (default). Saved as fp_src.
+  char chk_prov[200] = ""; // checklist provider of each livery: "livery=provider;..." Saved as chk_prov.
 };
 extern Settings SET;
 void save_settings();
@@ -488,6 +490,13 @@ void draw_calc();                    // Calculations app (efb_apps2.cpp)
 void draw_kneeboard();               // Kneeboard app (efb_apps2.cpp)
 void draw_charts();                  // Charts app (efb_charts.cpp, MSFS 2024 Charts API)
 void charts_context(NVGcontext *vg);  // the tablet's context, nullptr when it goes away
+void draw_checklist();               // Checklist app (efb_checklist.cpp)
+void checklist_update();
+void checklist_reload();
+int checklist_provider_n();
+const char *checklist_provider_name(int i);
+int checklist_provider_cur();
+void checklist_provider_choose(int i);
 void draw_thrcal();
 void draw_clcal();                   // its tab CONDITION LEVERS (efb_clcal.cpp)
 const char *clcal_status();

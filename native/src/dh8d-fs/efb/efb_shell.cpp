@@ -178,6 +178,12 @@ static void glyph(int g, float x, float y, float s, Col c, Col bg = Col{0, 0, 0,
     case G_CHEV_U: B.L(-0.55f, 0.2f, 0, -0.35f); B.L(0, -0.35f, 0.55f, 0.2f); break;
     case G_MINUS: B.L(-0.55f, 0, 0.55f, 0); break;
     case G_PLUS: B.L(-0.55f, 0, 0.55f, 0); B.L(0, -0.55f, 0, 0.55f); break;
+    case G_CLIST:   // clipboard with ticks
+      B.R(-0.62f, -0.7f, 0.62f, 0.88f, 0.08f); B.R(-0.22f, -0.92f, 0.22f, -0.62f, 0.08f);
+      B.L(-0.38f, -0.28f, -0.22f, -0.12f); B.L(-0.22f, -0.12f, -0.02f, -0.38f); B.L(0.08f, -0.24f, 0.4f, -0.24f);
+      B.L(-0.38f, 0.12f, -0.22f, 0.28f); B.L(-0.22f, 0.28f, -0.02f, 0.02f); B.L(0.08f, 0.16f, 0.4f, 0.16f);
+      B.L(-0.38f, 0.52f, -0.22f, 0.68f); B.L(-0.22f, 0.68f, -0.02f, 0.42f); B.L(0.08f, 0.56f, 0.4f, 0.56f);
+      break;
     default: break;
   }
   if (own) batch_end();
@@ -202,6 +208,7 @@ static const App APPS[] = {
   {P_SB, 0x00828A, G_SB, 560, 420, false},        {P_SET, 0x4C4A48, G_SET, 560, 420, false},       {P_FAIL, 0xC42B1C, G_FAIL, 560, 420, false},
   {P_KNEE, 0x6B6B70, G_KNEE, 560, 420, false},    {P_SYS, 0x34495E, G_SYS, 560, 420, true},        {P_CHARTS, 0x107C10, G_CHARTS, 560, 420, false},
   {P_THR, 0x2D6A87, G_THR, 560, 420, false},
+  {P_CLIST, 0x0B6A4A, G_CLIST, 560, 420, false},
 };
 static const int NAPP = (int)(sizeof APPS / sizeof APPS[0]);
 static const App *app_of(int page) { for (int i = 0; i < NAPP; i++) if (APPS[i].page == page) return &APPS[i]; return nullptr; }
@@ -412,6 +419,7 @@ void draw_app(int p) {
     case P_CALC: draw_calc(); break;
     case P_KNEE: draw_kneeboard(); break;
     case P_CHARTS: draw_charts(); break;
+    case P_CLIST: draw_checklist(); break;
     case P_THR: {
       static const char *const tl[2] = {"POWER LEVERS", "CONDITION LEVERS"};
       tu_begin(nullptr);
@@ -746,7 +754,7 @@ static void draw_start() {
   }
   const float tx0 = x + 64 + lw + 14, ty0 = y + 18;
   tc(tx0 + 4, ty0 + 14, "DH8D-fs", 18, true, L, T.white);
-  static const int TILES[] = {P_SB, P_LOAD, P_PERF, P_GROUND, P_KNEE, P_CALC, P_FAIL, P_SYS, P_CHARTS, P_THR, P_SET};
+  static const int TILES[] = {P_SB, P_LOAD, P_PERF, P_GROUND, P_KNEE, P_CLIST, P_CALC, P_FAIL, P_SYS, P_CHARTS, P_THR, P_SET};
   const float ts = 160, gap = 8, th = ts * 0.62f;
   int tp[16]; float tx[16], ty[16]; int nt = 0;
   for (int p : TILES) {

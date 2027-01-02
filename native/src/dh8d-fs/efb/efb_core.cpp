@@ -24,7 +24,7 @@ bool SCREEN_ON = true;
 const char *page_title(int p) {
   static const char *const T[P_COUNT] = {"Home", "Route", "Briefing (OFP)", "Load and Balance", "Take-off and Landing Speeds",
                                          "Ground Services & Panel States", "Aircraft state", "Failures & Maintenance", "Settings",
-                                         "System study", "Calculations", "Kneeboard", "Charts", "Throttle calibration"};
+                                         "System study", "Calculations", "Kneeboard", "Charts", "Throttle calibration", "Checklist"};
   return p >= 0 && p < P_COUNT ? T[p] : "";
 }
 void go(int p) { if (p > P_HOME && p < P_COUNT) win_open(p); }   // EFB5: an app = a window of the shell (P_OFP / P_STATES: their tab)
@@ -161,7 +161,10 @@ int settings_text(char *b, int n) {
                                   SET.cab_warm, SET.cab_acc_lvl, SET.cab_mus_auto, SET.cab_mus, SET.cab_mus_vol, SET.nws_yaw, SET.clip_hide ? 0 : 1, SET.hub_blk, SET.fms_apu, SET.cab_accent);
   if (m >= n) return m;
   const int q = m + thr::cfg_text(b + m, n - m);
-  return q < n ? q + clv::cfg_text(b + q, n - q) : q;
+  if (q < 0 || q >= n) return q;
+  const int r = q + clv::cfg_text(b + q, n - q);
+  if (r > 0 && r < n) return r + std::snprintf(b + r, n - r, "chk_prov=%s\n", SET.chk_prov);
+  return r;
 }
 void save_settings() {
   char b[2048];
@@ -247,6 +250,7 @@ int settings_line(char *l) {
     else if (!std::strcmp(l, "fail_escal")) SET.fail_escal = std::atoi(e) ? 1 : 0;
     else if (thr::cfg_line(l, e)) {}   // thr_on, thr_link, thr1, thr2
     else if (clv::cfg_line(l, e)) {}   // cond_on, cond_link, cond1, cond2
+    else if (!std::strcmp(l, "chk_prov")) std::snprintf(SET.chk_prov, sizeof SET.chk_prov, "%s", e);
     else r = 0;
   }
   return r;
@@ -399,6 +403,7 @@ static void update() {
   ground_update();
   fail_update();
   maint_update();
+  checklist_update();
   perf_publish();
   { static int fc = -1; if (fc != SET.fd_single) { fc = SET.fd_single; lset("DH8D_FD_SINGLE_CUE", fc); } }   // FD_CUE: PFD FD type, on change
   g_fms_apu = SET.fms_apu;

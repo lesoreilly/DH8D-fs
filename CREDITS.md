@@ -115,6 +115,15 @@ holds computed stand-ins with the same file names, which are licensed as the pro
 - The systems module draws with NanoVG and fontstash (Mikko Mononen, zlib licence) and stb_truetype and stb_image (Sean Barrett, public domain), which come with the MSFS SDK.
 - The compiled module contains parts of the C and C++ libraries of the MSFS SDK's compiler: wasi-libc / musl (MIT licence) and LLVM libc++ (Apache License 2.0 with LLVM exceptions).
 
+## Fly UK checklist
+
+The tablet Checklist app includes the Fly UK DASH-8-Q400 normal checklist, named as the Fly UK provider.
+
+- Provider: Fly UK
+- Source: https://flyuk.aero/assets/downloads/resources/checklists/UKV-PRD-DASH8%20Q400-CHECKLIST-V1.pdf
+
+The list is for home flight simulation only.
+
 ## Online services
 
 The aircraft contacts two services, and only when the pilot has entered an ID and asks for it on the tablet or in the flight management system:
