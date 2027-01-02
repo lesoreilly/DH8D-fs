@@ -1771,7 +1771,7 @@ LVAR,L:DH8D_ED_BRT,Maintenance,,"Knob ED BRT. 21 positions, default 18."
 LVAR,L:DH8D_ED_MSG,Maintenance,,Update the engine-display message bitmask. The OSG test sets bit 28 and result bits 29 and 30.
 LVAR,L:DH8D_ED_REV,Maintenance,,On while the engine display is in reverse video.
 LVAR,L:DH8D_ED_SYSPG,Maintenance,,"The engine-display system page: -1 none, otherwise 0 through 3."
-LVAR,L:DH8D_EFB_HIDDEN,EFB,,"1 hides the cockpit tablet body, screen, and rim. 0 shows them. The side-panel mount pivot click toggles this, the same way the column-base click toggles a hidden yoke."
+LVAR,L:DH8D_EFB_HIDDEN,EFB,,"1 hides the cockpit tablet, screen, rim, and mount arm. 0 shows them again on the mount, with the screen and touch restored. The side-panel plate click toggles this, the same way the column-base click toggles a hidden yoke."
 LVAR,L:DH8D_EFB_PAGE,EFB,,The current EFB page index.
 LVAR,L:DH8D_EFB_PRESENT,EFB,,1 when the EFB is present.
 LVAR,L:DH8D_EFB_PUSH,EFB,,Toggles pushback: a value above 0.5 means the aircraft tug is attached.

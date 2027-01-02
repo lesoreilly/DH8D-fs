@@ -6,7 +6,7 @@ The saved Flight Planner default is still SimBrief, so a tablet that has never c
 
 ## Tablet hide
 
-- Click the round ball where the mount arm meets the side panel to hide the tablet body, screen, and rim. Click that ball again to show them. The mount arm stays in place. The click works like the column-base click that hides and shows a control wheel.
+- Click the round ball where the mount arm meets the side panel, or the wall plate under that ball, to hide the tablet, screen, rim, and mount arm. Click that plate again to show them. The tablet returns to the same place on the mount, and the screen and touch work again. The click works like the column-base click that hides and shows a control wheel.
 
 ## Tablet layout
 
