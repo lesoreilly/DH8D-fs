@@ -479,15 +479,16 @@ def attribute_signature(gltf, blob, prim, vertex):
     return b"".join(parts)
 
 
-def triangle_counter(indices, signatures):
-    triangles = Counter()
-    for i in range(0, len(indices), 3):
-        triangles[tuple(sorted((
-            signatures[indices[i]],
-            signatures[indices[i + 1]],
-            signatures[indices[i + 2]],
-        )))] += 1
-    return triangles
+def triangle_signature(indices, signatures, offset):
+    return tuple(sorted((
+        signatures[indices[offset]],
+        signatures[indices[offset + 1]],
+        signatures[indices[offset + 2]],
+    )))
+
+
+def triangle_sequence(indices, signatures):
+    return [triangle_signature(indices, signatures, offset) for offset in range(0, len(indices), 3)]
 
 
 def find_index_window(indices, vertex_count, index_count, signatures, baked_triangles):
@@ -499,12 +500,7 @@ def find_index_window(indices, vertex_count, index_count, signatures, baked_tria
     while start + index_count <= len(indices):
         if bad == 0:
             window = indices[start:start + index_count]
-            triangle = tuple(sorted((
-                signatures[window[0]],
-                signatures[window[1]],
-                signatures[window[2]],
-            )))
-            if baked_triangles[triangle] and triangle_counter(window, signatures) == baked_triangles:
+            if triangle_sequence(window, signatures) == baked_triangles:
                 matches.append(start)
         if start + index_count < len(indices):
             for offset in range(3):
@@ -513,9 +509,12 @@ def find_index_window(indices, vertex_count, index_count, signatures, baked_tria
                 if indices[start + index_count + offset] >= vertex_count:
                     bad += 1
         start += 3
-    if len(matches) == 1:
-        return matches[0]
-    return None
+    if not matches:
+        return None
+    # A window shifted by one triangle can repeat the same triangle set
+    # after it reads past the compiled slice. The bake kept the triangles
+    # in compiled order, so the original StartIndex is the earliest match.
+    return min(matches)
 
 
 def recover_baked_primitive(gltf, blob, prim, root_translation):
@@ -544,7 +543,7 @@ def recover_baked_primitive(gltf, blob, prim, root_translation):
             vertex_count,
             len(baked_indices),
             shared_signatures,
-            triangle_counter(baked_indices, baked_signatures),
+            triangle_sequence(baked_indices, baked_signatures),
         )
         if start is None:
             continue
