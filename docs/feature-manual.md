@@ -128,6 +128,12 @@ Home flight simulation only. Not for real-world flying.
 6. Turn export off when you do not want the screens published. The choice is kept in the aircraft work file.
 7. MAINT LOG stays where it was on RC-12.3.
 
+## Hide the tablet
+
+1. Click the round pivot where the mount arm meets the back of the tablet. The tablet hides. The arm stays.
+2. Click that same pivot again to show the tablet.
+3. This is the same kind of click as the column base that hides and shows a control wheel.
+
 ## Variable list
 
 1. Open `docs/lvars-and-avars.md`, `docs/lvars-and-avars.csv`, or `docs/lvars-and-avars.pdf`.

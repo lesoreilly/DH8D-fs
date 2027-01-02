@@ -4,6 +4,10 @@ This list is for the aircraft source on this branch, compared with RC-12.3 (`741
 
 The saved Flight Planner default is still SimBrief, so a tablet that has never changed that choice keeps the SimBrief path.
 
+## Tablet hide
+
+- Click the round pivot where the mount arm meets the back of the tablet to hide the tablet. Click that pivot again to show it. The mount arm stays in place. The click works like the column-base click that hides and shows a control wheel.
+
 ## Tablet layout
 
 - The desktop shortcut named This tablet is gone.

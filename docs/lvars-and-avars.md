@@ -2,7 +2,7 @@
 
 Aircraft: DH8D-fs RC-12.3, package 0.6.26. Branch `main`, commit `741fd621a9274344f6cef302426be5e1fa1b463c`.
 
-- LVAR count: **5077**
+- LVAR count: **5078**
 - A Var write count: **55**
 
 Each row names the variable, the aircraft system it belongs to, and what the value does. Simulator A Vars that the aircraft writes are listed after the LVARs, with the unit of the written value.
@@ -1783,6 +1783,7 @@ Each row names the variable, the aircraft system it belongs to, and what the val
 | `L:DH8D_ED_MSG` | Maintenance | Update the engine-display message bitmask. The OSG test sets bit 28 and result bits 29 and 30. |
 | `L:DH8D_ED_REV` | Maintenance | On while the engine display is in reverse video. |
 | `L:DH8D_ED_SYSPG` | Maintenance | The engine-display system page: -1 none, otherwise 0 through 3. |
+| `L:DH8D_EFB_HIDDEN` | EFB | 1 hides the cockpit tablet. 0 shows it. The mount pivot click toggles this, the same way the column-base click toggles a hidden yoke. |
 | `L:DH8D_EFB_PAGE` | EFB | The current EFB page index. |
 | `L:DH8D_EFB_PRESENT` | EFB | 1 when the EFB is present. |
 | `L:DH8D_EFB_PUSH` | EFB | Toggles pushback: a value above 0.5 means the aircraft tug is attached. |
