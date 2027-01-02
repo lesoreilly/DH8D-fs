@@ -2,6 +2,8 @@
 
 The tablet Checklist app runs a normal checklist the crew can tick off, section by section. The built-in list is the Fly UK DASH-8-Q400 normal checklist. Carriers can add their own lists as files.
 
+Two PRE FLIGHT FLOWS lines use tablet wording. "Download charts" is "Verify Charts and Flight Plan". "MCJ84 Control Panel: Load PAX, CARGO & FUEL" is "EFB Control Panel: Load Route, Pax, Cargo & Fuel".
+
 This checklist is for home flight simulation only. It is not for real-world flying.
 
 ## Fly UK credit
@@ -14,13 +16,19 @@ The Checklist app shows that name and that URL while the Fly UK list is in use. 
 
 ## Choosing a provider
 
-Settings > Accounts > Checklist provider picks the list. The Checklist app has the same choice.
+Settings > Accounts > Checklist provider picks the list. The choice is made only there, because it is saved with the livery.
 
 The choice is saved for the livery loaded now. Another livery can use another provider. The saved map is `chk_prov` in `dh8d_efb.cfg`, as `livery=provider` pairs separated by `;`. The livery key is the same plain livery name the cabin light uses.
 
 Flight Planner and Charts source on the same Accounts page are saved the same way, as `fp_liv` and `charts_liv`. An older file that only has the global `fp_src` still loads: that value is used until the livery has its own `fp_liv` entry.
 
 If the saved provider file is missing, the tablet uses Fly UK until that file is back or another provider is chosen.
+
+A long section shows part of the list at a time. Use Up and Down, or the mouse wheel, to reach the other items. Previous and Next change section.
+
+A checklist item has a tick box. A header or note line, such as Passing 10'000 ft, has no tick box and is drawn as a bar. The section count and the total count only checklist items.
+
+In the Sections list, a long name is shortened so it stays clear of the count.
 
 ## Import folder
 
@@ -31,7 +39,7 @@ Put checklist files in the simulator work folder of this aircraft:
 | MSFS 2024 | `%APPDATA%\Microsoft Flight Simulator 2024\WASM\MSFS2024\dh8d-fs\work\checklists` |
 | MSFS 2020 | `%APPDATA%\Microsoft Flight Simulator\Packages\dh8d-fs\work\checklists` |
 
-Create the `checklists` folder if it is not there. Then tap **Reload files** in the Checklist app, or load the aircraft again.
+Create the `checklists` folder if it is not there. Then open Settings > Accounts and tap **Reload files**, or load the aircraft again.
 
 The tablet reads:
 
@@ -67,15 +75,15 @@ UTF-8. One checklist per file.
 
 | Field | Meaning |
 |---|---|
-| `provider` | Name shown in Settings and in the app. Required. |
+| `provider` | Name shown in Settings, and at the top of the Checklist app. Required. |
 | `title` | Checklist title. Optional. |
 | `credit` | Who wrote the list. Optional. Defaults to `provider`. |
 | `source` | URL or short source note. Optional. |
 | `sections` | Ordered list of sections. Required. |
 | `name` | Section title. |
 | `challenge` | Left-hand item. `response` may be empty for a flow step. |
-| `note` | A call or gate in the flow. The crew can tick it. |
-| `ref` | A read-only line, such as an abbreviation. |
+| `note` | A header or gate in the flow, such as Passing 10'000 ft. Shown as a bar. Not tickable, and not counted. |
+| `ref` | A read-only line, such as an abbreviation. Not tickable, and not counted. |
 
 `docs/checklists/flyuk-q400.json` is the Fly UK list in this format.
 
@@ -105,7 +113,7 @@ item,FLAPS,RETRACTED
 | `source,text` | Optional source. |
 | `section,name` | Starts a section. |
 | `item,challenge,response` | A checklist item. Response may be empty. |
-| `note,text` | A flow call the crew can tick. |
-| `ref,text` | A read-only line. |
+| `note,text` | A header or gate. Shown as a bar. Not tickable, and not counted. |
+| `ref,text` | A read-only line. Not tickable, and not counted. |
 
 A sample file is `docs/checklists/example-carrier.csv`.

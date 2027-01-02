@@ -66,9 +66,9 @@ Home flight simulation only. Not for real-world flying.
 
 1. Open Checklist from the home shortcut, the Start tile, or the task bar.
 2. The built-in list is the Fly UK normal checklist. The app shows the provider, the credit, and the source.
-3. Tap an item or a flow note to tick it. Reference lines are read only.
-4. Use Previous and Next to change section. Clear ticks starts the list again. The count at the top right is ticked items over tickable items.
-5. To use another list, put the JSON or CSV file in the work `checklists` folder, tap Reload files, then tap the provider name. The same provider list is on Settings > Accounts > Checklist provider.
+3. Tap a checklist item to tick it. A header or note line, such as Passing 10'000 ft, has no tick box and is drawn as a bar. Reference lines are read only.
+4. Use Previous and Next to change section. A long section moves with Up and Down, or the mouse wheel. Clear ticks starts the list again. The count at the top right is ticked checklist items over checklist items. Header lines are not counted.
+5. To use another list, put the JSON or CSV file in the work `checklists` folder, then open Settings > Accounts and tap Reload files. Choose the provider on that same Accounts page.
 6. The provider is kept for the livery you are flying.
 7. Folder paths and the file format are in [efb-checklist.md](efb-checklist.md).
 

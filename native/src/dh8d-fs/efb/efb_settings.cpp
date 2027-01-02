@@ -656,9 +656,14 @@ static float st_accounts(float x, float y, float w) {
   const int pn = checklist_provider_n() < 16 ? checklist_provider_n() : 16;
   for (int i = 0; i < pn; i++) PROV_OPT[i] = {i, checklist_provider_name(i), false};
   y = row_list(x, y, w, "Checklist provider", "Normal checklist used by the Checklist app. Kept for the livery you fly now.",
-               "Put extra lists in the work/checklists folder, then open the Checklist app and tap Reload files.",
+               "Put extra lists in the work/checklists folder, then tap Reload files.",
                PROV_OPT, pn, checklist_provider_cur(), [](int v) { checklist_provider_choose(v); });
-  return y + 20;
+  y += 8;
+  if (tbtn(x, y, 200, 42, "Reload files", "chk reload", false, false)) {
+    checklist_reload();
+    toast(T_OK, "Checklist files reloaded");
+  }
+  return y + 62;
 }
 static float st_about(float x, float y, float w) {
   const SP &c = sp();

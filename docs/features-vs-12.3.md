@@ -49,9 +49,10 @@ The saved Flight Planner default is still SimBrief, so a tablet that has never c
 
 - Checklist is a tablet app on the home shortcuts, the Start tiles, and the default task bar.
 - The built-in list is the Fly UK DASH-8-Q400 normal checklist. The app shows that credit and the source URL. Settings > About and `CREDITS.md` name the same source.
-- The crew ticks items and flow notes, moves with Previous and Next, and can clear the ticks.
-- Extra lists are JSON or CSV files in the aircraft work folder `checklists`. Reload files reads that folder again. A file whose provider is Fly UK replaces the built-in list. Any other provider name is added to the provider list.
-- Settings > Accounts > Checklist provider, and the provider buttons in the app, pick the list. The choice is kept for the livery.
+- The crew ticks checklist items, moves with Previous and Next, and can clear the ticks. A long section moves with Up and Down, or the mouse wheel. Header and note lines have no tick box and are drawn as a bar. They are not counted.
+- Extra lists are JSON or CSV files in the aircraft work folder `checklists`. Settings > Accounts > Reload files reads that folder again. A file whose provider is Fly UK replaces the built-in list. Any other provider name is added to the provider list.
+- Settings > Accounts > Checklist provider picks the list. The choice is kept for the livery.
+- Two PRE FLIGHT FLOWS lines use tablet wording: Verify Charts and Flight Plan, and EFB Control Panel: Load Route, Pax, Cargo & Fuel.
 
 ## OFP controls, Kneeboard, and the toolbar
 

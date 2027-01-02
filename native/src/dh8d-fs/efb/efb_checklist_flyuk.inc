@@ -9,8 +9,8 @@ static const char kFlyUkJson[] = R"json(
     {
       "name": "PRE FLIGHT FLOWS",
       "items": [
-        {"challenge": "Download charts"},
-        {"challenge": "MCJ84 Control Panel: Load PAX, CARGO & FUEL"},
+        {"challenge": "Verify Charts and Flight Plan"},
+        {"challenge": "EFB Control Panel: Load Route, Pax, Cargo & Fuel"},
         {"challenge": "Calculate V SPEEDS"},
         {"challenge": ">> START SKYTRACK"}
       ]

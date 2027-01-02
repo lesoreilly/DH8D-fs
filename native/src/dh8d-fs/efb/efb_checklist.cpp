@@ -370,7 +370,23 @@ void checklist_update() {
   if (k != g_liv) { std::snprintf(g_liv, sizeof g_liv, "%s", k.c_str()); apply_saved(); }
 }
 
-static int tickable(const Sec &s, int i) { return s.it[i].kind != K_REF; }
+static int tickable(const Sec &s, int i) { return s.it[i].kind == K_ITEM; }
+
+static const char *fit_name(const char *s, float size, bool bold, float w) {
+  static char o[64];
+  std::snprintf(o, sizeof o, "%s", s ? s : "");
+  auto width = [&](const char *t) { return bold ? text_wb(t, size) : text_w(t, size); };
+  if (width(o) <= w) return o;
+  int n = (int)std::strlen(o);
+  while (n > 1) {
+    n--;
+    while (n > 0 && ((unsigned char)o[n] & 0xC0) == 0x80) n--;
+    if (n + 3 >= (int)sizeof o) continue;
+    std::snprintf(o + n, sizeof o - (size_t)n, "...");
+    if (width(o) <= w) return o;
+  }
+  return o;
+}
 static void progress(const Book &b, int &done, int &all) {
   done = all = 0;
   for (int s = 0; s < b.ns; s++) for (int i = 0; i < b.sec[s].n; i++) if (tickable(b.sec[s], i)) { all++; if (g_on[s][i]) done++; }
@@ -389,16 +405,7 @@ void draw_checklist() {
   std::snprintf(msg, sizeof msg, "%d / %d", done, all);
   text(1496, 96, msg, 24, p.accent, R, true);
 
-  float x = 40;
-  for (int i = 0; i < checklist_provider_n() && x < 1180; i++) {
-    const char *nm = checklist_provider_name(i);
-    const float w = fminf(220, fmaxf(120, text_w(nm, 18) + 28));
-    if (button(x, 148, w, 40, nm, i == g_cur ? B_ON : B_NORMAL, true, 18)) checklist_provider_choose(i);
-    x += w + 8;
-  }
-  if (button(1280, 148, 216, 40, "Reload files", B_GHOST, true, 18)) { checklist_reload(); toast(T_OK, "%s", g_status); }
-
-  const float lx = 40, ly = 208, lw = 340, lh = 700;
+  const float lx = 40, ly = 160, lw = 340, lh = 748;
   card(lx, ly, lw, lh, "Sections");
   for (int s = 0; s < b.ns; s++) {
     const float y = ly + 52 + s * 40;
@@ -407,13 +414,23 @@ void draw_checklist() {
     if (on) rrect(lx + 10, y, lw - 20, 36, 6, p.card2);
     int sd = 0, sa = 0;
     for (int i = 0; i < b.sec[s].n; i++) if (tickable(b.sec[s], i)) { sa++; if (g_on[s][i]) sd++; }
-    text(lx + 22, y + 24, b.sec[s].name, 16, on ? p.text : p.sub, L, on);
-    if (sa) { char c[16]; std::snprintf(c, sizeof c, "%d/%d", sd, sa); text(lx + lw - 18, y + 24, c, 15, sd == sa ? p.ok : p.sub, R); }
+    char c[16];
+    c[0] = 0;
+    float count_w = 0;
+    if (sa) {
+      std::snprintf(c, sizeof c, "%d/%d", sd, sa);
+      count_w = text_w(c, 15);
+    }
+    const float name_max = lw - 22 - 18 - (sa ? count_w + 14 : 10);
+    clip(lx + 22, y, name_max > 8 ? name_max : 8, 36);
+    text(lx + 22, y + 24, fit_name(b.sec[s].name, 16, on, name_max), 16, on ? p.text : p.sub, L, on);
+    unclip();
+    if (sa) text(lx + lw - 18, y + 24, c, 15, sd == sa ? p.ok : p.sub, R);
     char tag[40]; std::snprintf(tag, sizeof tag, "clsec:%d", s);
     if (hit(lx + 10, y, lw - 20, 36, tag)) { g_sec = s; g_scroll = 0; }
   }
 
-  const float ix = 400, iy = 208, iw = 1096, ih = 700;
+  const float ix = 400, iy = 160, iw = 1096, ih = 748;
   card(ix, iy, iw, ih, b.ns ? b.sec[g_sec].name : "Checklist");
   const Sec &sec = b.sec[g_sec];
   const float row_h = 52;
@@ -427,20 +444,26 @@ void draw_checklist() {
   for (int i = first; i < sec.n && i < first + vis + 1; i++) {
     const float y = iy + 56 + (i - first) * row_h;
     const Item &it = sec.it[i];
-    const bool can = it.kind != K_REF;
+    const bool can = it.kind == K_ITEM;
     const bool on = can && g_on[g_sec][i];
-    if (on) rrect(ix + 16, y, iw - 32, row_h - 6, 6, p.card2);
-    if (can) {
-      rrect(ix + 28, y + 12, 24, 24, 4, on ? p.ok : p.card);
-      rframe(ix + 28, y + 12, 24, 24, 4, on ? p.ok : p.line, 2);
-      if (on) { line(ix + 33, y + 24, ix + 38, y + 30, p.accent_txt, 2); line(ix + 38, y + 30, ix + 48, y + 16, p.accent_txt, 2); }
-    }
-    const Col ink = it.kind == K_NOTE ? p.mid : it.kind == K_REF ? p.sub : p.text;
-    text(ix + (can ? 66 : 28), y + 28, it.a, it.kind == K_ITEM ? 20 : 18, ink, L, it.kind == K_NOTE);
-    if (it.b[0]) text(ix + iw - 28, y + 28, it.b, 20, on ? p.ok : p.accent, R, true);
-    if (can) {
-      char tag[40]; std::snprintf(tag, sizeof tag, "clitem:%d:%d", g_sec, i);
-      if (hit(ix + 16, y, iw - 32, row_h - 6, tag)) g_on[g_sec][i] = on ? 0 : 1;
+    if (it.kind == K_NOTE) {
+      rrect(ix + 16, y, iw - 32, row_h - 6, 6, p.card2);
+      rframe(ix + 16, y, iw - 32, row_h - 6, 6, p.line, 2);
+      text(ix + 28, y + 28, it.a, 18, p.text, L, true);
+    } else {
+      if (on) rrect(ix + 16, y, iw - 32, row_h - 6, 6, p.card2);
+      if (can) {
+        rrect(ix + 28, y + 12, 24, 24, 4, on ? p.ok : p.card);
+        rframe(ix + 28, y + 12, 24, 24, 4, on ? p.ok : p.line, 2);
+        if (on) { line(ix + 33, y + 24, ix + 38, y + 30, p.accent_txt, 2); line(ix + 38, y + 30, ix + 48, y + 16, p.accent_txt, 2); }
+      }
+      const Col ink = it.kind == K_REF ? p.sub : p.text;
+      text(ix + (can ? 66 : 28), y + 28, it.a, it.kind == K_ITEM ? 20 : 18, ink, L, false);
+      if (it.b[0]) text(ix + iw - 28, y + 28, it.b, 20, on ? p.ok : p.accent, R, true);
+      if (can) {
+        char tag[40]; std::snprintf(tag, sizeof tag, "clitem:%d:%d", g_sec, i);
+        if (hit(ix + 16, y, iw - 32, row_h - 6, tag)) g_on[g_sec][i] = on ? 0 : 1;
+      }
     }
   }
   unclip();
@@ -448,7 +471,14 @@ void draw_checklist() {
   if (button(ix + 16, iy + ih - 60, 160, 44, "Previous", B_NORMAL, g_sec > 0, 20)) { g_sec--; g_scroll = 0; }
   if (button(ix + 188, iy + ih - 60, 160, 44, "Next", B_ACCENT, g_sec + 1 < b.ns, 20)) { g_sec++; g_scroll = 0; }
   if (button(ix + 360, iy + ih - 60, 180, 44, "Clear ticks", B_GHOST, true, 20)) std::memset(g_on, 0, sizeof g_on);
-  text(ix + iw - 16, iy + ih - 32, g_status, 15, p.sub, R);
+  if (button(ix + 552, iy + ih - 60, 100, 44, "Up", B_NORMAL, g_scroll > 0, 20)) g_scroll = clamp(g_scroll - vis, 0, (float)maxs);
+  if (button(ix + 664, iy + ih - 60, 120, 44, "Down", B_NORMAL, g_scroll < maxs, 20)) g_scroll = clamp(g_scroll + vis, 0, (float)maxs);
+  if (sec.n) {
+    char rng[32];
+    const int last = first + vis < sec.n ? first + vis : sec.n;
+    std::snprintf(rng, sizeof rng, "%d-%d / %d", first + 1, last, sec.n);
+    text(ix + iw - 16, iy + ih - 32, rng, 16, p.sub, R);
+  } else text(ix + iw - 16, iy + ih - 32, g_status, 15, p.sub, R);
 
   const char *cred = b.credit[0] ? b.credit : b.provider;
   std::snprintf(msg, sizeof msg, "Checklist by %s", cred);
