@@ -18367,6 +18367,16 @@ DIM</TooltipID></IMDefault></IMTooltipsInstances>
 				<CallbackCode><IMCodeInstances><IMDefault>(M:Event) &apos;LeftSingle&apos; scmi 0 == if{ (L:XMLVAR_YokeHidden2, number) 0 == (&gt;L:XMLVAR_YokeHidden2, number) quit }</IMDefault><IMDrag>(M:Event) &apos;Lock&apos; scmi 0 == if{ (L:XMLVAR_YokeHidden2, number) 0 == (&gt;L:XMLVAR_YokeHidden2, number) quit } (M:Event) &apos;Unlock&apos; scmi 0 == if{  quit }</IMDrag></IMCodeInstances></CallbackCode>
 			</MouseRect>
 		</Component>
+		<Component ID="CLK_EFB_HIDE" Node="EFB_HIDE_clk">
+			<MouseRect>
+				<IMCursorsInstances><IMDefault><Cursor>Hand</Cursor></IMDefault><IMDrag><Cursor>Hand</Cursor></IMDrag></IMCursorsInstances>
+				<IMMouseFlagsInstances><IMDefault>LeftSingle</IMDefault><IMDrag>Lock+Unlock</IMDrag></IMMouseFlagsInstances>
+				<IMTooltipsInstances><IMDefault><TooltipID>EFB tablet: hide / show (click the side-panel plate)</TooltipID></IMDefault></IMTooltipsInstances>
+				<Lock>False</Lock>
+				<LockFlagsTemporary>LeftSingle</LockFlagsTemporary>
+				<CallbackCode><IMCodeInstances><IMDefault>(M:Event) &apos;LeftSingle&apos; scmi 0 == if{ (L:DH8D_EFB_HIDDEN, number) 0 == (&gt;L:DH8D_EFB_HIDDEN, number) quit }</IMDefault><IMDrag>(M:Event) &apos;Lock&apos; scmi 0 == if{ (L:DH8D_EFB_HIDDEN, number) 0 == (&gt;L:DH8D_EFB_HIDDEN, number) quit } (M:Event) &apos;Unlock&apos; scmi 0 == if{  quit }</IMDrag></IMCodeInstances></CallbackCode>
+			</MouseRect>
+		</Component>
 		<Component ID="CLK_CAB_ICU2_ATT" Node="CAB_ICU2_ATT_clk">
 			<MouseRect>
 				<IMCursorsInstances><IMDefault><Cursor>Hand</Cursor></IMDefault><IMDrag><Cursor>Hand</Cursor></IMDrag></IMCursorsInstances>
@@ -28304,6 +28314,129 @@ DIM</TooltipID></IMDefault></IMTooltipsInstances>
 				<VISIBILITY_CODE>(L:DH8D_BLIND_R, number) 0.5 &gt;</VISIBILITY_CODE>
 			</UseTemplate>
 		</Component>
+		<Component ID="VIS_EFB_BODY" Node="EFB_BODY">
+			<UseTemplate Name="ASOBO_GT_Visibility_Code">
+				<VISIBILITY_CODE>(L:DH8D_EFB_HIDDEN, number) 0 ==</VISIBILITY_CODE>
+			</UseTemplate>
+		</Component>
+		<Component ID="VIS_EFB_RIM" Node="DH8D_D_EFB_RIM">
+			<UseTemplate Name="ASOBO_GT_Visibility_Code">
+				<VISIBILITY_CODE>(L:DH8D_EFB_HIDDEN, number) 0 ==</VISIBILITY_CODE>
+			</UseTemplate>
+		</Component>
+		<Component ID="VIS_EFB_SCREEN" Node="EFB_SCREEN">
+			<UseTemplate Name="ASOBO_GT_Visibility_Code">
+				<VISIBILITY_CODE>(L:DH8D_EFB_HIDDEN, number) 0 ==</VISIBILITY_CODE>
+			</UseTemplate>
+		</Component>
+		<Component ID="VIS_EFB_MOUNT" Node="EFB_MOUNT">
+			<UseTemplate Name="ASOBO_GT_Visibility_Code">
+				<VISIBILITY_CODE>(L:DH8D_EFB_HIDDEN, number) 0 ==</VISIBILITY_CODE>
+			</UseTemplate>
+		</Component>
+		<Component ID="VIS_EFB_ARM" Node="EFB_ARM">
+			<UseTemplate Name="ASOBO_GT_Visibility_Code">
+				<VISIBILITY_CODE>(L:DH8D_EFB_HIDDEN, number) 0 ==</VISIBILITY_CODE>
+			</UseTemplate>
+		</Component>
+		<Component ID="VIS_SCR_EFB" Node="SCR_EFB">
+			<UseTemplate Name="ASOBO_GT_Visibility_Code">
+				<VISIBILITY_CODE>(L:DH8D_EFB_HIDDEN, number) 0 ==</VISIBILITY_CODE>
+			</UseTemplate>
+		</Component>
+		<Component ID="VIS_EFB_BODY_L1" Node="IL1_DH8D_I_EFB_BODY">
+			<UseTemplate Name="ASOBO_GT_Visibility_Code">
+				<VISIBILITY_CODE>(L:DH8D_EFB_HIDDEN, number) 0 ==</VISIBILITY_CODE>
+			</UseTemplate>
+		</Component>
+		<Component ID="VIS_EFB_BEZEL_L1" Node="IL1_DH8D_I_EFB_BEZEL">
+			<UseTemplate Name="ASOBO_GT_Visibility_Code">
+				<VISIBILITY_CODE>(L:DH8D_EFB_HIDDEN, number) 0 ==</VISIBILITY_CODE>
+			</UseTemplate>
+		</Component>
+		<Component ID="VIS_EFB_BODY_L2" Node="IL2_DH8D_I_EFB_BODY">
+			<UseTemplate Name="ASOBO_GT_Visibility_Code">
+				<VISIBILITY_CODE>(L:DH8D_EFB_HIDDEN, number) 0 ==</VISIBILITY_CODE>
+			</UseTemplate>
+		</Component>
+		<Component ID="VIS_EFB_BEZEL_L2" Node="IL2_DH8D_I_EFB_BEZEL">
+			<UseTemplate Name="ASOBO_GT_Visibility_Code">
+				<VISIBILITY_CODE>(L:DH8D_EFB_HIDDEN, number) 0 ==</VISIBILITY_CODE>
+			</UseTemplate>
+		</Component>
+		<Component ID="VIS_EFB_BODY_L3" Node="IL3_DH8D_I_EFB_BODY">
+			<UseTemplate Name="ASOBO_GT_Visibility_Code">
+				<VISIBILITY_CODE>(L:DH8D_EFB_HIDDEN, number) 0 ==</VISIBILITY_CODE>
+			</UseTemplate>
+		</Component>
+		<Component ID="VIS_EFB_BEZEL_L3" Node="IL3_DH8D_I_EFB_BEZEL">
+			<UseTemplate Name="ASOBO_GT_Visibility_Code">
+				<VISIBILITY_CODE>(L:DH8D_EFB_HIDDEN, number) 0 ==</VISIBILITY_CODE>
+			</UseTemplate>
+		</Component>
+		<Component ID="VIS_EFB_BODY_L4" Node="IL4_DH8D_I_EFB_BODY">
+			<UseTemplate Name="ASOBO_GT_Visibility_Code">
+				<VISIBILITY_CODE>(L:DH8D_EFB_HIDDEN, number) 0 ==</VISIBILITY_CODE>
+			</UseTemplate>
+		</Component>
+		<Component ID="VIS_EFB_BEZEL_L4" Node="IL4_DH8D_I_EFB_BEZEL">
+			<UseTemplate Name="ASOBO_GT_Visibility_Code">
+				<VISIBILITY_CODE>(L:DH8D_EFB_HIDDEN, number) 0 ==</VISIBILITY_CODE>
+			</UseTemplate>
+		</Component>
+		<Component ID="VIS_EFB_BODY_L5" Node="IL5_DH8D_I_EFB_BODY">
+			<UseTemplate Name="ASOBO_GT_Visibility_Code">
+				<VISIBILITY_CODE>(L:DH8D_EFB_HIDDEN, number) 0 ==</VISIBILITY_CODE>
+			</UseTemplate>
+		</Component>
+		<Component ID="VIS_EFB_ANOD_L1" Node="IL1_DH8D_I_EFB_ANOD">
+			<UseTemplate Name="ASOBO_GT_Visibility_Code">
+				<VISIBILITY_CODE>(L:DH8D_EFB_HIDDEN, number) 0 ==</VISIBILITY_CODE>
+			</UseTemplate>
+		</Component>
+		<Component ID="VIS_EFB_BALL_L1" Node="IL1_DH8D_I_EFB_BALL">
+			<UseTemplate Name="ASOBO_GT_Visibility_Code">
+				<VISIBILITY_CODE>(L:DH8D_EFB_HIDDEN, number) 0 ==</VISIBILITY_CODE>
+			</UseTemplate>
+		</Component>
+		<Component ID="VIS_EFB_ARM_L1" Node="IL1_DH8D_I_EFB_ARM">
+			<UseTemplate Name="ASOBO_GT_Visibility_Code">
+				<VISIBILITY_CODE>(L:DH8D_EFB_HIDDEN, number) 0 ==</VISIBILITY_CODE>
+			</UseTemplate>
+		</Component>
+		<Component ID="VIS_EFB_ANOD_L2" Node="IL2_DH8D_I_EFB_ANOD">
+			<UseTemplate Name="ASOBO_GT_Visibility_Code">
+				<VISIBILITY_CODE>(L:DH8D_EFB_HIDDEN, number) 0 ==</VISIBILITY_CODE>
+			</UseTemplate>
+		</Component>
+		<Component ID="VIS_EFB_BALL_L2" Node="IL2_DH8D_I_EFB_BALL">
+			<UseTemplate Name="ASOBO_GT_Visibility_Code">
+				<VISIBILITY_CODE>(L:DH8D_EFB_HIDDEN, number) 0 ==</VISIBILITY_CODE>
+			</UseTemplate>
+		</Component>
+		<Component ID="VIS_EFB_ANOD_L3" Node="IL3_DH8D_I_EFB_ANOD">
+			<UseTemplate Name="ASOBO_GT_Visibility_Code">
+				<VISIBILITY_CODE>(L:DH8D_EFB_HIDDEN, number) 0 ==</VISIBILITY_CODE>
+			</UseTemplate>
+		</Component>
+		<Component ID="VIS_EFB_BALL_L3" Node="IL3_DH8D_I_EFB_BALL">
+			<UseTemplate Name="ASOBO_GT_Visibility_Code">
+				<VISIBILITY_CODE>(L:DH8D_EFB_HIDDEN, number) 0 ==</VISIBILITY_CODE>
+			</UseTemplate>
+		</Component>
+		<Component ID="VIS_EFB_ANOD_L4" Node="IL4_DH8D_I_EFB_ANOD">
+			<UseTemplate Name="ASOBO_GT_Visibility_Code">
+				<VISIBILITY_CODE>(L:DH8D_EFB_HIDDEN, number) 0 ==</VISIBILITY_CODE>
+			</UseTemplate>
+		</Component>
+		<Component ID="ANIM_EFB_POSE">
+			<UseTemplate Name="ASOBO_GT_Anim_Code">
+				<ANIM_NAME>DH8D_EFB_POSE_anim</ANIM_NAME>
+				<ANIM_CODE>(L:DH8D_EFB_HIDDEN, number) 100 *</ANIM_CODE>
+				<ANIM_LENGTH>100</ANIM_LENGTH>
+				<ANIM_LAG>0</ANIM_LAG>
+			</UseTemplate>
+		</Component>
 		<Component ID="VIS_YOKE_L_PITCH" Node="YOKE_L_PITCH">
 			<UseTemplate Name="ASOBO_GT_Visibility_Code">
 				<VISIBILITY_CODE>(L:XMLVAR_YokeHidden1, number) 0 ==</VISIBILITY_CODE>
@@ -30958,7 +31091,7 @@ DIM</TooltipID></IMDefault></IMTooltipsInstances>
 		</Component>
 		<Component ID="EMI_EFB_SCREEN" Node="EFB_SCREEN">
 			<UseTemplate Name="ASOBO_GT_Material_Emissive_Code">
-				<EMISSIVE_CODE>1</EMISSIVE_CODE>
+				<EMISSIVE_CODE>(L:DH8D_EFB_HIDDEN, number) 0 ==</EMISSIVE_CODE>
 			</UseTemplate>
 		</Component>
 		<Component ID="DH8D_RAIN_GLASS_INT">
