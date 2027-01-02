@@ -536,7 +536,7 @@ void draw_checklist() {
     const int end_i = sec.n;
     if (end_i >= first && end_i < first + vis + 1) {
       const float y = iy + 56 + (end_i - first) * row_h;
-      if (y + 40 < iy + ih - 68 && button_t(ix + iw - 236, y + 4, 160, 36, "Mark", "clnextend", B_ACCENT, g_sec + 1 < b.ns, 16)) {
+      if (y + 40 < iy + ih - 68 && button_t(ix + iw - 236, y + 4, 160, 36, "Next", "clnextend", B_ACCENT, g_sec + 1 < b.ns, 16)) {
         enter_section(g_sec + 1);
         g_focus = first_focus(b.sec[g_sec]);
       }
