@@ -414,6 +414,27 @@ static void enter_section(int s) {
   g_sec = s; g_scroll = 0; g_on_end = false; g_focus_sec = s;
   g_focus = -1;
 }
+static bool name_eq(const char *a, const char *b) {
+  while (*a && *b) {
+    if (std::tolower((unsigned char)*a) != std::tolower((unsigned char)*b)) return false;
+    a++; b++;
+  }
+  return !*a && !*b;
+}
+static bool abbreviations_page(const Sec &s) {
+  return name_eq(s.name, "ABBREVIATIONS") || name_eq(s.name, "Abbreviations / Reset");
+}
+static const char *section_label(const Sec &s) {
+  return abbreviations_page(s) ? "Abbreviations / Reset" : s.name;
+}
+static void reset_for_turnaround(const Book &b) {
+  std::memset(g_on, 0, sizeof g_on);
+  g_on_end = false;
+  g_scroll = 0;
+  if (!b.ns) { g_sec = 0; g_focus = -1; g_focus_sec = -1; return; }
+  enter_section(0);
+  g_focus = first_focus(b.sec[0]);
+}
 static void keep_focus_visible(int row, int vis, int maxs) {
   if (row < 0) return;
   if (row < (int)g_scroll) g_scroll = (float)row;
@@ -470,7 +491,7 @@ void draw_checklist() {
     }
     const float name_max = lw - 22 - 18 - (sa ? count_w + 14 : 10);
     clip(lx + 22, y, name_max > 8 ? name_max : 8, 36);
-    text(lx + 22, y + 24, fit_name(b.sec[s].name, 16, on, name_max), 16, on ? p.text : p.sub, L, on);
+    text(lx + 22, y + 24, fit_name(section_label(b.sec[s]), 16, on, name_max), 16, on ? p.text : p.sub, L, on);
     unclip();
     if (sa) text(lx + lw - 18, y + 24, c, 15, sd == sa ? p.ok : p.sub, R);
     char tag[40]; std::snprintf(tag, sizeof tag, "clsec:%d", s);
@@ -484,13 +505,14 @@ void draw_checklist() {
   }
 
   const float ix = 400, iy = 160, iw = 1096, ih = 748;
-  card(ix, iy, iw, ih, b.ns ? b.sec[g_sec].name : "Checklist");
+  card(ix, iy, iw, ih, b.ns ? section_label(b.sec[g_sec]) : "Checklist");
   const Sec &sec = b.sec[g_sec];
   if (g_focus_sec != g_sec) enter_section(g_sec);
   if (!g_on_end && (g_focus < 0 || g_focus >= sec.n || !tickable(sec, g_focus))) g_focus = first_focus(sec);
+  const bool abbr = abbreviations_page(sec);
   const float row_h = 52;
   const int vis = (int)((ih - 120) / row_h);
-  const int rows = sec.n ? sec.n + 1 : 0;
+  const int rows = sec.n ? (abbr ? sec.n : sec.n + 1) : 0;
   const int maxs = rows > vis ? rows - vis : 0;
   const int wh = wheel(ix, iy, iw, ih);
   if (wh) g_scroll = clamp(g_scroll - wh, 0, (float)maxs);
@@ -532,7 +554,7 @@ void draw_checklist() {
     }
   }
   unclip();
-  if (sec.n) {
+  if (sec.n && !abbr) {
     const int end_i = sec.n;
     if (end_i >= first && end_i < first + vis + 1) {
       const float y = iy + 56 + (end_i - first) * row_h;
@@ -578,6 +600,8 @@ void draw_checklist() {
     else { g_on[g_sec][g_focus] = 1; advance_focus(sec, vis, rows); }
   }
   if (button(ix + 298, iy + ih - 60, 150, 44, "Clear All", B_GHOST, true, 18)) std::memset(g_on, 0, sizeof g_on);
+  if (abbr && button_t(ix + 462, iy + ih - 60, 260, 44, "Ready for Turnaround", "clturnaround", B_ACCENT, true, 18))
+    reset_for_turnaround(b);
   if (sec.n) {
     char rng[48];
     const int last = first + vis < rows ? first + vis : rows;
