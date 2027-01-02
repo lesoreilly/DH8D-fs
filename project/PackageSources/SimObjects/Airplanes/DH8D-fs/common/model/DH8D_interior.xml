@@ -28334,6 +28334,11 @@ DIM</TooltipID></IMDefault></IMTooltipsInstances>
 				<VISIBILITY_CODE>(L:DH8D_EFB_HIDDEN, number) 0 ==</VISIBILITY_CODE>
 			</UseTemplate>
 		</Component>
+		<Component ID="VIS_EFB_ARM" Node="EFB_ARM">
+			<UseTemplate Name="ASOBO_GT_Visibility_Code">
+				<VISIBILITY_CODE>(L:DH8D_EFB_HIDDEN, number) 0 ==</VISIBILITY_CODE>
+			</UseTemplate>
+		</Component>
 		<Component ID="VIS_SCR_EFB" Node="SCR_EFB">
 			<UseTemplate Name="ASOBO_GT_Visibility_Code">
 				<VISIBILITY_CODE>(L:DH8D_EFB_HIDDEN, number) 0 ==</VISIBILITY_CODE>

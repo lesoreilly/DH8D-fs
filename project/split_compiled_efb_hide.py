@@ -14,10 +14,12 @@ translation a second time and parks the tablet off the mount.
 
 This script bakes the tablet body, rim, and arm into their own meshes,
 converts those vertices back into DH8D_interior local space, and parents the
-nodes the same way the screen is parented. It also writes DH8D_EFB_POSE_anim
-so the shown key restores every tablet node, including EFB_SCREEN, to the
-rest pose it had before the hide. The screen stays on the tablet. The model
-XML hides it with the body, rim, and arm.
+nodes the same way the screen is parented. The compiled EFB_MOUNT node has
+no mesh of its own, so the arm is placed on EFB_ARM. A mesh added onto the
+empty compiled mount node does not draw, and the tablet is left floating.
+It also writes DH8D_EFB_POSE_anim so the shown key restores every tablet
+node, including EFB_SCREEN, to the rest pose it had before the hide. The
+screen stays on the tablet. The model XML hides it with the body, rim, and arm.
 
 Usage:
   python3 project/split_compiled_efb_hide.py <compiled DH8D_interior.gltf>
@@ -30,6 +32,7 @@ from pathlib import Path
 BODY_MAT = "DH8D_I_EFB_BODY"
 RIM_MAT = "DH8D_I_EFB_BEZEL"
 ARM_MATS = {"DH8D_I_EFB_ARM", "DH8D_I_EFB_BALL", "DH8D_I_EFB_ANOD"}
+ARM_NODE = "EFB_ARM"
 TABLET_MATS = {BODY_MAT, RIM_MAT} | ARM_MATS
 ANIM_NAME = "DH8D_EFB_POSE_anim"
 ANIM_END = 4.166666666666667
@@ -238,7 +241,7 @@ def scene_space_mesh(gltf, blob, node, root_translation):
     tablet_prims = []
     for prim in gltf["meshes"][node["mesh"]]["primitives"]:
         if material_name(gltf, prim) in TABLET_MATS or node.get("name") in (
-            "EFB_BODY", "DH8D_D_EFB_RIM", "EFB_MOUNT"
+            "EFB_BODY", "DH8D_D_EFB_RIM", "EFB_MOUNT", ARM_NODE
         ):
             tablet_prims.append(prim)
     if not tablet_prims:
@@ -251,7 +254,11 @@ def scene_space_mesh(gltf, blob, node, root_translation):
         screen_prim = gltf["meshes"][gltf["nodes"][screen]["mesh"]]["primitives"][0]
         _smin, smax = position_bounds(gltf, blob, screen_prim)
         # Local tablet vertices sit with the screen. Scene-space vertices are
-        # lower by the root translation, about 0.08 m in z.
+        # lower by the root translation, about 0.08 m in z. The arm ends
+        # short of the screen, so it uses its own local/scene split.
+        arm_only = all(material_name(gltf, prim) in ARM_MATS for prim in tablet_prims)
+        if arm_only:
+            return maximum[2] < 12.57
         if maximum[2] < smax[2] - 0.03:
             return True
         if maximum[2] > smax[2] - 0.01:
@@ -347,10 +354,11 @@ def hold_pose_animation(gltf, blob):
 
 def add_pose_animation(gltf, blob):
     if hold_pose_animation(gltf, blob):
+        ensure_pose_target(gltf, blob, ARM_NODE)
         return
     animations = gltf.setdefault("animations", [])
     targets = []
-    for name in ("EFB_BODY", "DH8D_D_EFB_RIM", "EFB_MOUNT", "SCR_EFB", "EFB_SCREEN"):
+    for name in ("EFB_BODY", "DH8D_D_EFB_RIM", ARM_NODE, "EFB_MOUNT", "SCR_EFB", "EFB_SCREEN"):
         index = node_index(gltf, name)
         if index is not None:
             targets.append((name, index))
@@ -393,6 +401,85 @@ def add_pose_animation(gltf, blob):
     print(f"added {ANIM_NAME} for {', '.join(name for name, _ in targets)}")
 
 
+def ensure_pose_target(gltf, blob, name):
+    index = node_index(gltf, name)
+    animations = gltf.get("animations") or []
+    anim = next((item for item in animations if item.get("name") == ANIM_NAME), None)
+    if index is None or anim is None:
+        return
+    if any(channel["target"]["node"] == index for channel in anim["channels"]):
+        return
+    time_accessor = anim["samplers"][0]["input"]
+    view = append_view(gltf, blob, rest_pose_payload(gltf["nodes"][index]))
+    gltf["accessors"].append({
+        "bufferView": view,
+        "componentType": 5126,
+        "count": 2,
+        "type": "VEC3",
+    })
+    anim["samplers"].append({
+        "input": time_accessor,
+        "interpolation": "LINEAR",
+        "output": len(gltf["accessors"]) - 1,
+    })
+    anim["channels"].append({
+        "sampler": len(anim["samplers"]) - 1,
+        "target": {"node": index, "path": "translation"},
+    })
+    print(f"added {name} to {ANIM_NAME}")
+
+
+def arm_primitives(gltf):
+    found = []
+    for node in gltf["nodes"]:
+        if "mesh" not in node:
+            continue
+        for prim in gltf["meshes"][node["mesh"]]["primitives"]:
+            if material_name(gltf, prim) in ARM_MATS:
+                found.append((node, prim))
+    return found
+
+
+def clear_empty_mesh(gltf, name):
+    index = node_index(gltf, name)
+    if index is None or "mesh" not in gltf["nodes"][index]:
+        return
+    mesh = gltf["meshes"][gltf["nodes"][index]["mesh"]]
+    if not mesh["primitives"]:
+        gltf["nodes"][index].pop("mesh", None)
+
+
+def place_arm(gltf, blob, path, root, root_translation):
+    items = arm_primitives(gltf)
+    if not items:
+        print("no arm primitives to place")
+        return
+    arm_index = node_index(gltf, ARM_NODE)
+    only_on_arm = arm_index is not None and all(node.get("name") == ARM_NODE for node, _prim in items)
+    if only_on_arm and not scene_space_mesh(gltf, blob, gltf["nodes"][arm_index], root_translation):
+        needs_bake = any(mesh_needs_bake(gltf, prim) for _node, prim in items)
+        if not needs_bake:
+            print("arm already on EFB_ARM in local space")
+            return
+    baked = []
+    for node, prim in items:
+        scene_space = scene_space_mesh(gltf, blob, node, root_translation)
+        if mesh_needs_bake(gltf, prim) or scene_space:
+            baked.append(bake_primitive(gltf, blob, prim, scene_space, root_translation))
+            print(f"baked {material_name(gltf, prim)} from {node.get('name')} scene_space={scene_space}")
+        else:
+            baked.append(prim)
+            print(f"moved {material_name(gltf, prim)} from {node.get('name')}")
+    strip_materials(gltf, ARM_MATS)
+    clear_empty_mesh(gltf, "EFB_MOUNT")
+    assign_mesh(gltf, ARM_NODE, path.stem + "_EFB_ARM", baked, root)
+    mount = node_index(gltf, "EFB_MOUNT")
+    shade = node_index(gltf, "SCR_EFB")
+    if mount is not None and shade is not None:
+        detach_from_scene(gltf, shade)
+        ensure_child(gltf, mount, shade)
+
+
 def main():
     if len(sys.argv) != 2:
         sys.exit("usage: split_compiled_efb_hide.py <compiled DH8D_interior.gltf>")
@@ -417,32 +504,26 @@ def main():
     if not already_local:
         if not groups[BODY_MAT]:
             sys.exit("compiled model has no tablet body primitive")
-        baked = {BODY_MAT: [], RIM_MAT: [], "ARM": []}
-        for key, items in groups.items():
-            for node, prim in items:
+        baked = {BODY_MAT: [], RIM_MAT: []}
+        for key in (BODY_MAT, RIM_MAT):
+            for node, prim in groups[key]:
                 scene_space = scene_space_mesh(gltf, blob, node, root_translation)
                 # A previous split may already have parented the node under
                 # DH8D_interior while leaving the scene-space vertices unchanged.
-                if node.get("name") in ("EFB_BODY", "DH8D_D_EFB_RIM", "EFB_MOUNT") and not scene_space:
+                if node.get("name") in ("EFB_BODY", "DH8D_D_EFB_RIM") and not scene_space:
                     _min, maximum = position_bounds(gltf, blob, prim)
                     scene_space = maximum[2] < 12.64
                 baked[key].append(bake_primitive(gltf, blob, prim, scene_space, root_translation))
                 print(f"baked {material_name(gltf, prim)} from {node.get('name')} scene_space={scene_space}")
-        strip_materials(gltf, TABLET_MATS)
+        strip_materials(gltf, {BODY_MAT, RIM_MAT})
         body_index = assign_mesh(gltf, "EFB_BODY", path.stem + "_EFB_BODY", baked[BODY_MAT], root)
         if baked[RIM_MAT]:
             assign_mesh(
                 gltf, "DH8D_D_EFB_RIM", path.stem + "_DH8D_D_EFB_RIM",
                 baked[RIM_MAT], root, child_of_body=body_index,
             )
-        if baked["ARM"]:
-            assign_mesh(gltf, "EFB_MOUNT", path.stem + "_EFB_MOUNT", baked["ARM"], root)
-            mount = node_index(gltf, "EFB_MOUNT")
-            shade = node_index(gltf, "SCR_EFB")
-            if shade is not None:
-                detach_from_scene(gltf, shade)
-                ensure_child(gltf, mount, shade)
 
+    place_arm(gltf, blob, path, root, root_translation)
     add_pose_animation(gltf, blob)
     gltf["buffers"][0]["byteLength"] = len(blob)
     bin_path.write_bytes(blob)
