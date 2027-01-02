@@ -497,10 +497,10 @@ void draw_checklist() {
     char tag[40]; std::snprintf(tag, sizeof tag, "clsec:%d", s);
     if (hit(lx + 10, y, lw - 20, 36, tag)) enter_section(s);
   }
-  if (button_t(lx + 10, sec_btn_y, 130, 40, "Prev", "clprevsec", B_NORMAL, g_sec > 0, 18)) {
+  if (button_t(lx + 10, sec_btn_y, 148, 40, "Prev", "clprevsec", B_NORMAL, g_sec > 0, 18)) {
     enter_section(g_sec - 1); g_focus = first_focus(b.sec[g_sec]);
   }
-  if (button_t(lx + 148, sec_btn_y, 182, 40, "Next", "clnextsec", B_NORMAL, g_sec + 1 < b.ns, 18)) {
+  if (button_t(lx + 170, sec_btn_y, 148, 40, "Next", "clnextsec", B_NORMAL, g_sec + 1 < b.ns, 18)) {
     enter_section(g_sec + 1); g_focus = first_focus(b.sec[g_sec]);
   }
 
@@ -588,19 +588,20 @@ void draw_checklist() {
     }
   }
 
-  if (button_t(ix + 16, iy + ih - 60, 72, 44, "\xE2\x86\x91", "clfocusup", B_NORMAL, g_on_end || prev_focus(sec, g_focus) >= 0, 22)) {
+  if (button_t(ix + 16, iy + ih - 60, 110, 44, "\xE2\x86\x91", "clfocusup", B_NORMAL, !abbr && (g_on_end || prev_focus(sec, g_focus) >= 0), 22)) {
     if (g_on_end) { g_on_end = false; g_focus = last_focus(sec); }
     else g_focus = prev_focus(sec, g_focus);
     keep_focus_visible(g_focus, vis, maxs);
   }
-  if (button_t(ix + 96, iy + ih - 60, 72, 44, "\xE2\x86\x93", "clfocusdn", B_NORMAL, !g_on_end && (next_focus(sec, g_focus) >= 0 || sec.n), 22))
+  if (button_t(ix + 134, iy + ih - 60, 110, 44, "\xE2\x86\x93", "clfocusdn", B_NORMAL, !abbr && !g_on_end && (next_focus(sec, g_focus) >= 0 || sec.n), 22))
     advance_focus(sec, vis, rows);
-  if (button_t(ix + 176, iy + ih - 60, 110, 44, "Mark", "clnextitem", B_ACCENT, g_on_end ? g_sec + 1 < b.ns : g_focus >= 0, 20)) {
+  if (button_t(ix + 252, iy + ih - 60, 110, 44, "Mark", "clnextitem", B_ACCENT, !abbr && (g_on_end ? g_sec + 1 < b.ns : g_focus >= 0), 20)) {
     if (g_on_end) { enter_section(g_sec + 1); g_focus = first_focus(b.sec[g_sec]); }
     else { g_on[g_sec][g_focus] = 1; advance_focus(sec, vis, rows); }
   }
-  if (button(ix + 298, iy + ih - 60, 150, 44, "Clear All", B_GHOST, true, 18)) std::memset(g_on, 0, sizeof g_on);
-  if (abbr && button_t(ix + 462, iy + ih - 60, 260, 44, "Ready for Turnaround", "clturnaround", B_ACCENT, true, 18))
+  if (button(ix + 390, iy + ih - 60, 150, 44, "Clear All", B_GHOST, !abbr, 18))
+    std::memset(g_on[g_sec], 0, sizeof g_on[g_sec]);
+  if (abbr && button_t(ix + 564, iy + ih - 60, 260, 44, "Ready for Turnaround", "clturnaround", B_ACCENT, true, 18))
     reset_for_turnaround(b);
   if (sec.n) {
     char rng[48];
