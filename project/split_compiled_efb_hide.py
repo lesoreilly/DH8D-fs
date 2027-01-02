@@ -14,9 +14,10 @@ translation a second time and parks the tablet off the mount.
 
 This script bakes the tablet body, rim, and arm into their own meshes,
 converts those vertices back into DH8D_interior local space, and parents the
-nodes the same way the screen is parented. It also writes DH8D_EFB_POSE_anim:
-the shown key is the rest pose, and the hidden key moves only EFB_SCREEN out
-of view so the display node is not visibility-hidden.
+nodes the same way the screen is parented. It also writes DH8D_EFB_POSE_anim
+so the shown key restores every tablet node, including EFB_SCREEN, to the
+rest pose it had before the hide. The screen stays on the tablet. The model
+XML hides it with the body, rim, and arm.
 
 Usage:
   python3 project/split_compiled_efb_hide.py <compiled DH8D_interior.gltf>
@@ -32,7 +33,6 @@ ARM_MATS = {"DH8D_I_EFB_ARM", "DH8D_I_EFB_BALL", "DH8D_I_EFB_ANOD"}
 TABLET_MATS = {BODY_MAT, RIM_MAT} | ARM_MATS
 ANIM_NAME = "DH8D_EFB_POSE_anim"
 ANIM_END = 4.166666666666667
-SCREEN_HIDDEN = (8.0, 0.0, 0.0)
 
 COMPONENT_SIZE = {5120: 1, 5121: 1, 5122: 2, 5123: 2, 5125: 4, 5126: 4}
 TYPE_COUNT = {"SCALAR": 1, "VEC2": 2, "VEC3": 3, "VEC4": 4}
@@ -323,10 +323,32 @@ def assign_mesh(gltf, name, unique_id, prims, parent, child_of_body=None):
     return index
 
 
+def rest_pose_payload(node):
+    rest = tuple(node.get("translation") or (0.0, 0.0, 0.0))
+    return struct.pack("<ffffff", rest[0], rest[1], rest[2], rest[0], rest[1], rest[2])
+
+
+def hold_pose_animation(gltf, blob):
+    """Keep an existing pose animation on the rest pose, including the screen."""
+    animations = gltf.get("animations") or []
+    anim = next((item for item in animations if item.get("name") == ANIM_NAME), None)
+    if anim is None:
+        return False
+    for channel in anim.get("channels", []):
+        node = gltf["nodes"][channel["target"]["node"]]
+        sampler = anim["samplers"][channel["sampler"]]
+        accessor = gltf["accessors"][sampler["output"]]
+        view = gltf["bufferViews"][accessor["bufferView"]]
+        offset = (view.get("byteOffset") or 0) + (accessor.get("byteOffset") or 0)
+        blob[offset:offset + 24] = rest_pose_payload(node)
+    print(f"held {ANIM_NAME} on the rest pose")
+    return True
+
+
 def add_pose_animation(gltf, blob):
-    animations = gltf.setdefault("animations", [])
-    if any(anim.get("name") == ANIM_NAME for anim in animations):
+    if hold_pose_animation(gltf, blob):
         return
+    animations = gltf.setdefault("animations", [])
     targets = []
     for name in ("EFB_BODY", "DH8D_D_EFB_RIM", "EFB_MOUNT", "SCR_EFB", "EFB_SCREEN"):
         index = node_index(gltf, name)
@@ -350,9 +372,7 @@ def add_pose_animation(gltf, blob):
     samplers = []
     for name, index in targets:
         node = gltf["nodes"][index]
-        rest = tuple(node.get("translation") or (0.0, 0.0, 0.0))
-        hidden = SCREEN_HIDDEN if name == "EFB_SCREEN" else rest
-        payload = struct.pack("<ffffff", rest[0], rest[1], rest[2], hidden[0], hidden[1], hidden[2])
+        payload = rest_pose_payload(node)
         view = append_view(gltf, blob, payload)
         gltf["accessors"].append({
             "bufferView": view,

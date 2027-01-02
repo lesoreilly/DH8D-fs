@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Add the tablet show/hide pose animation to the source interior models.
 
-Shown keys restore each tablet node to the pose it had before the hide.
-The hidden key moves EFB_SCREEN out of view. The solid tablet and the arm
-are hidden by the model XML, then this animation puts them back on the mount.
+Both keys keep each tablet node, including EFB_SCREEN, on the pose it had
+before the hide. The model XML hides the tablet, screen, rim, and arm
+together. This animation puts them back on the mount when they are shown.
 """
 import json
 import struct
@@ -11,7 +11,6 @@ from pathlib import Path
 
 ANIM_NAME = "DH8D_EFB_POSE_anim"
 ANIM_END = 4.166666666666667
-SCREEN_HIDDEN = (8.0, 0.0, 0.0)
 MODEL = Path(__file__).resolve().parent / "PackageSources/SimObjects/Airplanes/DH8D-fs/common/model"
 
 LOD_NODES = {
@@ -46,8 +45,22 @@ def add_animation(lod):
     gltf_path = MODEL / f"x{lod}_DH8D_interior.gltf"
     gltf = json.loads(gltf_path.read_text())
     animations = gltf.setdefault("animations", [])
-    if any(anim.get("name") == ANIM_NAME for anim in animations):
-        print(f"x{lod}: {ANIM_NAME} already present")
+    existing = next((anim for anim in animations if anim.get("name") == ANIM_NAME), None)
+    if existing is not None:
+        bin_path = MODEL / gltf["buffers"][0]["uri"]
+        blob = bytearray(bin_path.read_bytes())
+        for channel in existing.get("channels", []):
+            node = gltf["nodes"][channel["target"]["node"]]
+            rest = tuple(node.get("translation") or (0.0, 0.0, 0.0))
+            sampler = existing["samplers"][channel["sampler"]]
+            accessor = gltf["accessors"][sampler["output"]]
+            view = gltf["bufferViews"][accessor["bufferView"]]
+            offset = (view.get("byteOffset") or 0) + (accessor.get("byteOffset") or 0)
+            blob[offset:offset + 24] = struct.pack(
+                "<ffffff", rest[0], rest[1], rest[2], rest[0], rest[1], rest[2]
+            )
+        bin_path.write_bytes(blob)
+        print(f"x{lod}: held {ANIM_NAME} on the rest pose")
         return
     names = {node.get("name"): index for index, node in enumerate(gltf["nodes"])}
     targets = [(name, names[name]) for name in LOD_NODES[lod] if name in names]
@@ -70,9 +83,8 @@ def add_animation(lod):
     samplers = []
     for name, index in targets:
         rest = tuple(gltf["nodes"][index].get("translation") or (0.0, 0.0, 0.0))
-        hidden = SCREEN_HIDDEN if name == "EFB_SCREEN" else rest
         view = append_view(gltf, blob, struct.pack(
-            "<ffffff", rest[0], rest[1], rest[2], hidden[0], hidden[1], hidden[2]
+            "<ffffff", rest[0], rest[1], rest[2], rest[0], rest[1], rest[2]
         ))
         gltf["accessors"].append({
             "bufferView": view,
