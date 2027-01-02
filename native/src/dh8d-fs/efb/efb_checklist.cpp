@@ -453,9 +453,10 @@ void draw_checklist() {
 
   const float lx = 40, ly = 160, lw = 340, lh = 748;
   card(lx, ly, lw, lh, "Sections");
+  const float sec_btn_y = ly + lh - 52;
   for (int s = 0; s < b.ns; s++) {
     const float y = ly + 52 + s * 40;
-    if (y + 36 > ly + lh - 8) break;
+    if (y + 36 > sec_btn_y - 8) break;
     const bool on = s == g_sec;
     if (on) rrect(lx + 10, y, lw - 20, 36, 6, p.card2);
     int sd = 0, sa = 0;
@@ -474,6 +475,12 @@ void draw_checklist() {
     if (sa) text(lx + lw - 18, y + 24, c, 15, sd == sa ? p.ok : p.sub, R);
     char tag[40]; std::snprintf(tag, sizeof tag, "clsec:%d", s);
     if (hit(lx + 10, y, lw - 20, 36, tag)) enter_section(s);
+  }
+  if (button_t(lx + 10, sec_btn_y, 130, 40, "Previous", "clprevsec", B_NORMAL, g_sec > 0, 18)) {
+    enter_section(g_sec - 1); g_focus = first_focus(b.sec[g_sec]);
+  }
+  if (button_t(lx + 148, sec_btn_y, 182, 40, "Next checklist", "clnextsec", B_NORMAL, g_sec + 1 < b.ns, 16)) {
+    enter_section(g_sec + 1); g_focus = first_focus(b.sec[g_sec]);
   }
 
   const float ix = 400, iy = 160, iw = 1096, ih = 748;
@@ -559,24 +566,18 @@ void draw_checklist() {
     }
   }
 
-  if (button_t(ix + 16, iy + ih - 60, 140, 44, "Previous", "clprevsec", B_NORMAL, g_sec > 0, 20)) {
-    enter_section(g_sec - 1); g_focus = first_focus(b.sec[g_sec]);
-  }
-  if (button_t(ix + 164, iy + ih - 60, 180, 44, "Next checklist", "clnextsec", B_NORMAL, g_sec + 1 < b.ns, 18)) {
-    enter_section(g_sec + 1); g_focus = first_focus(b.sec[g_sec]);
-  }
-  if (button(ix + 352, iy + ih - 60, 150, 44, "Clear ticks", B_GHOST, true, 18)) std::memset(g_on, 0, sizeof g_on);
-  if (button_t(ix + 510, iy + ih - 60, 72, 44, "\xE2\x86\x91", "clfocusup", B_NORMAL, g_on_end || prev_focus(sec, g_focus) >= 0, 22)) {
+  if (button_t(ix + 16, iy + ih - 60, 72, 44, "\xE2\x86\x91", "clfocusup", B_NORMAL, g_on_end || prev_focus(sec, g_focus) >= 0, 22)) {
     if (g_on_end) { g_on_end = false; g_focus = last_focus(sec); }
     else g_focus = prev_focus(sec, g_focus);
     keep_focus_visible(g_focus, vis, maxs);
   }
-  if (button_t(ix + 590, iy + ih - 60, 72, 44, "\xE2\x86\x93", "clfocusdn", B_NORMAL, !g_on_end && (next_focus(sec, g_focus) >= 0 || sec.n), 22))
+  if (button_t(ix + 96, iy + ih - 60, 72, 44, "\xE2\x86\x93", "clfocusdn", B_NORMAL, !g_on_end && (next_focus(sec, g_focus) >= 0 || sec.n), 22))
     advance_focus(sec, vis, rows);
-  if (button_t(ix + 670, iy + ih - 60, 110, 44, "Next", "clnextitem", B_ACCENT, g_on_end ? g_sec + 1 < b.ns : g_focus >= 0, 20)) {
+  if (button_t(ix + 176, iy + ih - 60, 110, 44, "Next", "clnextitem", B_ACCENT, g_on_end ? g_sec + 1 < b.ns : g_focus >= 0, 20)) {
     if (g_on_end) { enter_section(g_sec + 1); g_focus = first_focus(b.sec[g_sec]); }
     else { g_on[g_sec][g_focus] = 1; advance_focus(sec, vis, rows); }
   }
+  if (button(ix + 298, iy + ih - 60, 150, 44, "Clear ticks", B_GHOST, true, 18)) std::memset(g_on, 0, sizeof g_on);
   if (sec.n) {
     char rng[48];
     const int last = first + vis < rows ? first + vis : rows;
