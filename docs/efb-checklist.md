@@ -26,7 +26,7 @@ If the saved provider file is missing, the tablet uses Fly UK until that file is
 
 A long section shows part of the list at a time. Use Up and Down, or the mouse wheel, to reach the other items. Previous and Next change section.
 
-A checklist item has a tick box. A header or note line, such as Passing 10'000 ft, has no tick box and is drawn as a bar. The section count and the total count only checklist items.
+A checklist item has a tick box. A header or note line, such as Passing 10'000 ft or Start Boarding, has no tick box and is drawn as a bar. The header text is the same green used before the bar. The section count and the total count only checklist items.
 
 In the Sections list, a long name is shortened so it stays clear of the count.
 

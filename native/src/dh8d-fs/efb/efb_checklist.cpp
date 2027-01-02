@@ -449,7 +449,7 @@ void draw_checklist() {
     if (it.kind == K_NOTE) {
       rrect(ix + 16, y, iw - 32, row_h - 6, 6, p.card2);
       rframe(ix + 16, y, iw - 32, row_h - 6, 6, p.line, 2);
-      text(ix + 28, y + 28, it.a, 18, p.text, L, true);
+      text(ix + 28, y + 28, it.a, 18, p.mid, L, true);
     } else {
       if (on) rrect(ix + 16, y, iw - 32, row_h - 6, 6, p.card2);
       if (can) {
