@@ -78,15 +78,16 @@ void write_bytes(const char *name, const void *data, size_t n) {
 }
 
 // Texture copies: NanoVG uploads decoded images, chart pixels, and font atlases through these calls.
-using CreateTex = int (*)(unsigned long long, int, int, int, int, const unsigned char *);
+// Signatures match MSFS 2024 NVGparams. Create takes the SDK debugName.
+using CreateTex = int (*)(unsigned long long, int, int, int, int, const unsigned char *, const char *);
 using UpdateTex = int (*)(unsigned long long, int, int, int, int, int, const unsigned char *);
 using DeleteTex = int (*)(unsigned long long, int);
 CreateTex g_create = nullptr;
 UpdateTex g_update = nullptr;
 DeleteTex g_delete = nullptr;
 
-int on_create(unsigned long long u, int type, int w, int h, int flags, const unsigned char *data) {
-  const int id = g_create ? g_create(u, type, w, h, flags, data) : 0;
+int on_create(unsigned long long u, int type, int w, int h, int flags, const unsigned char *data, const char *debugName) {
+  const int id = g_create ? g_create(u, type, w, h, flags, data, debugName) : 0;
   if (id > 0) raster::texture_set(id, type == 1 || type == 0x01 ? 1 : 2, w, h, data);
   return id;
 }
@@ -107,9 +108,9 @@ void capture_install(NVGcontext *vg) {
   NVGparams *p = nvgInternalParams(vg);
   if (!p || g_create) return;
   raster::reset(1536, 1024);
-  g_create = (CreateTex)p->renderCreateTexture;
-  g_update = (UpdateTex)p->renderUpdateTexture;
-  g_delete = (DeleteTex)p->renderDeleteTexture;
+  g_create = p->renderCreateTexture;
+  g_update = p->renderUpdateTexture;
+  g_delete = p->renderDeleteTexture;
   p->renderCreateTexture = on_create;
   p->renderUpdateTexture = on_update;
   p->renderDeleteTexture = on_delete;
