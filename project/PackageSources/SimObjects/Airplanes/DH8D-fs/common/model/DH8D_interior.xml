@@ -18371,7 +18371,7 @@ DIM</TooltipID></IMDefault></IMTooltipsInstances>
 			<MouseRect>
 				<IMCursorsInstances><IMDefault><Cursor>Hand</Cursor></IMDefault><IMDrag><Cursor>Hand</Cursor></IMDrag></IMCursorsInstances>
 				<IMMouseFlagsInstances><IMDefault>LeftSingle</IMDefault><IMDrag>Lock+Unlock</IMDrag></IMMouseFlagsInstances>
-				<IMTooltipsInstances><IMDefault><TooltipID>EFB tablet: hide / show (click the mount pivot)</TooltipID></IMDefault></IMTooltipsInstances>
+				<IMTooltipsInstances><IMDefault><TooltipID>EFB tablet: hide / show (click the side-panel pivot)</TooltipID></IMDefault></IMTooltipsInstances>
 				<Lock>False</Lock>
 				<LockFlagsTemporary>LeftSingle</LockFlagsTemporary>
 				<CallbackCode><IMCodeInstances><IMDefault>(M:Event) &apos;LeftSingle&apos; scmi 0 == if{ (L:DH8D_EFB_HIDDEN, number) 0 == (&gt;L:DH8D_EFB_HIDDEN, number) quit }</IMDefault><IMDrag>(M:Event) &apos;Lock&apos; scmi 0 == if{ (L:DH8D_EFB_HIDDEN, number) 0 == (&gt;L:DH8D_EFB_HIDDEN, number) quit } (M:Event) &apos;Unlock&apos; scmi 0 == if{  quit }</IMDrag></IMCodeInstances></CallbackCode>
