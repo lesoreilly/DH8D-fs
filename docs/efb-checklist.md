@@ -28,7 +28,7 @@ Prev and Next sit under the Sections list and change section. The up and down ar
 
 A checklist item has a tick box. A header or note line, such as Passing 10'000 ft or Start Boarding, has no tick box and is drawn as a bar. The bar uses the same accent colour as Mark. On the green theme that bar is green. The section count and the total count only checklist items.
 
-In the Sections list, a long name is shortened so it stays clear of the count.
+The checklist text is a little larger and bold. In the Sections list, a long name is shortened so it stays clear of the count.
 
 ## Import folder
 
